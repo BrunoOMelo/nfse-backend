@@ -1,0 +1,34 @@
+version: 1
+metadata:
+  id: "TASK-OBS-552"
+  specId: "SPEC-OBS-501"
+  title: "Refatorar endpoints CT-e e criar FocusCteFacade"
+  assignees:
+    - "codex.agent"
+  createdAt: "2025-11-14"
+  status: "in-progress"
+context:
+  summary: >
+    Reorganizar os endpoints /api/integrations para expor ações neutras (Emitir,
+    Cancelar, Eventos, E-mail, Download) que utilizam uma FocusCteFacade para
+    orquestrar credenciais, persistir requests e retornar protocolos.
+  deliverables:
+    - "FocusCteFacade com métodos emitir/cancelar/evento/email/download consumindo FocusNfeIntegrationService e FocusCteRequestService."
+    - "Controllers reorganizados em /api/integrations/fiscal/cte/** com DTOs em inglês e mensagens pt-BR."
+    - "Padronização do uso de tenantId e reference, garantindo idempotência via storage."
+    - "Mensagens e logs em pt-BR descrevendo operações sem expor o provedor."
+plan:
+  implementationSteps:
+    - "Criar DTOs Request/Response específicos para emissão, cancelamento, eventos e e-mail."
+    - "Implementar FocusCteFacade aplicando validações de credenciais/tenant e chamando o client Focus."
+    - "Atualizar IntegrationFocusController para o novo path e centralizar todas as ações na façade."
+    - "Adicionar guardas de autorização/perfil e respostas amigáveis (HTTP 4xx/5xx) com mensagens pt-BR."
+    - "Integrar com FocusCteRequestService para registrar/requestId em todas as operações."
+  dependencies:
+    - "TASK-OBS-551"
+links:
+  pullRequests: []
+  relatedDocs:
+    - "docs/specs/in-progress/SPEC-OBS-501.yaml"
+tracking:
+  statusNotes: []

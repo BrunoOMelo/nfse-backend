@@ -1,0 +1,38 @@
+﻿version: 1
+metadata:
+  id: "TASK-ADM-471"
+  specId: "SPEC-ADM-401"
+  title: "Modelar dados e migrações para usuários e bases"
+  assignees:
+    - "codex.agent"
+  createdAt: "2025-11-08"
+  status: "completed"
+context:
+  summary: >
+    Criar o novo modelo relacional que suporta múltiplas bases por usuário,
+    adicionando campos de perfil e auditoria na tabela usuario_credencial e
+    materializando a junção usuario_empreendimento com dados históricos migrados.
+  deliverables:
+    - "Changelogs 005, 006 e 007 no Liquibase com rollback revisado e executados em ambiente local."
+    - "Entidades/AuthUser atualizadas e nova entidade UserBase com repositórios e validações de integridade."
+    - "Processo de backfill que converte id_empreendimento em vínculos e remove a coluna legada."
+  plan:
+    implementationSteps:
+      - "Criar as migrations descritas na SPEC-ADM-401 com índices, constraints e dados seed."
+      - "Atualizar AuthUser e introduzir UserBase + repositórios, garantindo mapeamentos JPA consistentes."
+      - "Implementar rotina de migração/backfill validando bases inexistentes e registrando auditoria."
+      - "Remover o campo id_empreendimento após validar o novo relacionamento e ajustar referências."
+  dependencies: []
+links:
+  pullRequests: []
+  relatedDocs:
+    - "docs/specs/in-progress/SPEC-ADM-401.yaml"
+tracking:
+  statusNotes:
+    - "2025-11-13: Escopo de testes adiado; foco atual em finalizar migrações e integrações."
+    - "2025-11-13: Métricas e health serão tratadas em tasks correlatas (ADM-472/473); esta task concentra apenas migrações/dados."
+    - "2025-11-14: Migrations 005-011 aplicadas, entidades AuthUser/UserBase atualizadas e backfill concluído com remoção do campo legado."
+    - "2025-11-14: Migrations 005-011 aplicadas, entidades AuthUser/UserBase atualizadas e backfill concluído com remoção do campo legado."
+
+
+

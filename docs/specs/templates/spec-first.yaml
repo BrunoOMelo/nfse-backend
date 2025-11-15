@@ -1,0 +1,64 @@
+version: 1
+metadata:
+  id: "SPEC-AAAA-NNN"
+  title: "Título descritivo"
+  authors:
+    - "nome.sobrenome"
+  createdAt: "2025-01-01"
+  stakeholders:
+    produto:
+      - "pm.principal"
+    tecnologia:
+      - "tech.lead"
+  tags:
+    - "dominio"
+classification:
+  mode: "spec-first"
+  status: "draft"
+context:
+  problemStatement: >
+    Descreva o problema atual, impactos observados e dados que justificam a demanda.
+  goals:
+    - "Resultado esperado em alto nível."
+  nonGoals:
+    - "Itens explicitamente fora do escopo."
+  references:
+    - "docs/arquivo-relacionado.md"
+proposal:
+  solutionOverview: >
+    Narrativa da solução proposta cobrindo backend, frontend e integrações externas.
+  impactedAreas:
+    backend:
+      - "nfse/src/main/java/.../ClasseAfetada"
+    frontend:
+      - "src/components/.../Arquivo.tsx"
+    infraestrutura:
+      - "Recursos externos, filas, storage."
+  dataChanges:
+    migrations:
+      - "Liquibase changelog previsto."
+    contratos:
+      - "Novos contratos REST/GraphQL."
+  userJourney:
+    before: "Experiência atual."
+    after: "Experiência esperada."
+scenarios:
+  - name: "Caminho principal"
+    description: "Fluxo nominal para o usuário."
+    acceptance:
+      - "Critério verificável 1."
+      - "Critério verificável 2."
+  - name: "Casos de borda"
+    description: "Situações não felizes relevantes."
+    acceptance:
+      - "Critério de borda 1."
+validation:
+  instrumentation:
+    - "Métricas, logs ou alarmes necessários."
+  rolloutPlan: >
+    Estratégia de lançamento (feature flag, canário, data migration).
+risks:
+  knownRisks:
+    - "Risco identificado com plano de mitigação."
+  openQuestions:
+    - "Perguntas em aberto para decisão posterior."

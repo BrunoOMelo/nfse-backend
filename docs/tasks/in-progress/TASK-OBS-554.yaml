@@ -1,0 +1,33 @@
+version: 1
+metadata:
+  id: "TASK-OBS-554"
+  specId: "SPEC-OBS-501"
+  title: "Atualizar UI de CT-e com ações neutras"
+  assignees:
+    - "codex.agent"
+  createdAt: "2025-11-14"
+  status: "in-progress"
+context:
+  summary: >
+    Adaptar o frontend para expor botões “Emitir CT-e”, “Cancelar CT-e”,
+    “Reenviar e-mail” e “Baixar XML/PDF” que consomem o novo client neutro,
+    mostrando mensagens em pt-BR sem citar o provedor.
+  deliverables:
+    - "cteActionsClient.ts encapsulando chamadas aos endpoints /api/integrations/fiscal/cte/**."
+    - "Componentes (CteActionDrawer, CteActionsPage) com fluxos de formulário, toasts e loading states."
+    - "Mensagens amigáveis em pt-BR e tratamento de erro padronizado."
+    - "Atualização da documentação/README de frontend explicando os novos botões."
+plan:
+  implementationSteps:
+    - "Criar client com métodos emitir, cancelar, enviarEvento, reenviarEmail, downloadXml/Pdf."
+    - "Implementar drawer/modal reutilizável acionado da listagem de CT-e."
+    - "Mapear respostas para toasts/feedback e estados de progresso."
+    - "Garantir que nenhum texto da UI exponha FocusNFe; usar apenas termos CT-e."
+  dependencies:
+    - "TASK-OBS-552"
+links:
+  pullRequests: []
+  relatedDocs:
+    - "docs/specs/in-progress/SPEC-OBS-501.yaml"
+tracking:
+  statusNotes: []

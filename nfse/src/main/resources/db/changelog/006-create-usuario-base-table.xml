@@ -1,0 +1,58 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+
+    <changeSet id="006-create-usuario-empreendimento-table" author="codex">
+        <createTable tableName="usuario_empreendimento">
+            <column name="id" type="UUID" defaultValueComputed="gen_random_uuid()">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="usuario_id" type="UUID">
+                <constraints nullable="false"/>
+            </column>
+            <column name="base_id" type="UUID">
+                <constraints nullable="false"/>
+            </column>
+            <column name="periodo_inicio" type="TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="periodo_fim" type="TIMESTAMP"/>
+            <column name="principal" type="BOOLEAN" defaultValueBoolean="false">
+                <constraints nullable="false"/>
+            </column>
+            <column name="criado_em" type="TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="atualizado_em" type="TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+
+        <addForeignKeyConstraint baseTableName="usuario_empreendimento"
+                                 baseColumnNames="usuario_id"
+                                 referencedTableName="usuario_credencial"
+                                 referencedColumnNames="id"
+                                 constraintName="fk_usuario_empreendimento_usuario"
+                                 onDelete="CASCADE"/>
+
+        <addForeignKeyConstraint baseTableName="usuario_empreendimento"
+                                 baseColumnNames="base_id"
+                                 referencedTableName="empreendimento"
+                                 referencedColumnNames="id_empreendimento"
+                                 constraintName="fk_usuario_empreendimento_empreendimento"
+                                 onDelete="CASCADE"/>
+
+        <createIndex tableName="usuario_empreendimento" indexName="idx_usuario_empreendimento_usuario">
+            <column name="usuario_id"/>
+        </createIndex>
+
+        <createIndex tableName="usuario_empreendimento" indexName="idx_usuario_empreendimento_empreendimento">
+            <column name="base_id"/>
+        </createIndex>
+    </changeSet>
+
+</databaseChangeLog>
+

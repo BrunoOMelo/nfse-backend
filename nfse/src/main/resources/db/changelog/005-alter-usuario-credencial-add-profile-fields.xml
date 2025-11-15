@@ -1,0 +1,37 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+
+    <changeSet id="005-alter-usuario-credencial-add-profile-fields" author="codex">
+        <addColumn tableName="usuario_credencial">
+            <column name="nome_completo" type="VARCHAR(180)"/>
+            <column name="email" type="VARCHAR(180)"/>
+            <column name="telefone" type="VARCHAR(40)"/>
+            <column name="status" type="VARCHAR(20)" defaultValue="ATIVO"/>
+            <column name="ultimo_login_em" type="TIMESTAMP"/>
+            <column name="senha_atualizada_em" type="TIMESTAMP"/>
+        </addColumn>
+
+        <sql>
+            UPDATE usuario_credencial
+            SET nome_completo = COALESCE(nome_completo, nome_usuario),
+                email = COALESCE(email, CONCAT(nome_usuario, '@nfse.local')),
+                telefone = COALESCE(telefone, ''),
+                status = COALESCE(status, 'ATIVO'),
+                senha_atualizada_em = COALESCE(senha_atualizada_em, criado_em)
+        </sql>
+
+        <addNotNullConstraint tableName="usuario_credencial" columnName="nome_completo" columnDataType="VARCHAR(180)"/>
+        <addNotNullConstraint tableName="usuario_credencial" columnName="email" columnDataType="VARCHAR(180)"/>
+        <addNotNullConstraint tableName="usuario_credencial" columnName="status" columnDataType="VARCHAR(20)"/>
+
+        <addUniqueConstraint tableName="usuario_credencial"
+                             columnNames="email"
+                             constraintName="uk_usuario_credencial_email"/>
+    </changeSet>
+
+</databaseChangeLog>
+

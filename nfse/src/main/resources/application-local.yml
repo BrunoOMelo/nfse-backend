@@ -1,0 +1,47 @@
+server:
+  port: 8080
+
+spring:
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/mydatabase}
+    username: ${SPRING_DATASOURCE_USERNAME:myuser}
+    password: ${SPRING_DATASOURCE_PASSWORD:secret}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: none
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+  liquibase:
+    change-log: classpath:db/changelog/db.changelog-master.xml
+  autoconfigure:
+    exclude:
+      - org.springframework.modulith.events.jpa.JpaEventPublicationAutoConfiguration
+      - org.springframework.modulith.events.jdbc.JdbcEventPublicationAutoConfiguration
+      - org.springframework.ai.autoconfigure.openai.OpenAiAutoConfiguration
+      - org.springframework.ai.model.azure.openai.autoconfigure.AzureOpenAiAutoConfiguration
+
+logging:
+  level:
+    com.br.nfse: DEBUG
+    org.springframework.web: DEBUG
+    org.hibernate.SQL: DEBUG
+    org.hibernate.type.descriptor.sql.BasicBinder: TRACE
+    liquibase: INFO
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} - %msg%n"
+
+focus:
+  nfe:
+    base-url: ${FOCUS_BASE_URL:https://api.focusnfe.com.br}
+    timeout-ms: ${FOCUS_TIMEOUT_MS:30000}
+
+internal-auth:
+  jwt:
+    secret: ${INTERNAL_AUTH_JWT_SECRET:dev-secret-change-me-please-32-bytes}
+    issuer: ${INTERNAL_AUTH_JWT_ISSUER:nfse-backend}
+    expiration-minutes: ${INTERNAL_AUTH_JWT_EXPIRATION:60}
+  session:
+    expiration-minutes: ${INTERNAL_AUTH_SESSION_EXPIRATION:60}

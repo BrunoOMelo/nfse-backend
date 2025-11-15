@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+
+    <changeSet id="011-fix-xml-entrada-nullable" author="codex">
+        <preConditions onFail="MARK_RAN">
+            <columnExists tableName="xml_entrada" columnName="id_doc_fiscal"/>
+        </preConditions>
+
+        <comment>
+            Garante que xml_entrada.id_doc_fiscal seja realmente opcional, removendo
+            constraint residual e liberando inserções de CT-e sem documento fiscal.
+        </comment>
+
+        <sql>
+            ALTER TABLE xml_entrada DROP CONSTRAINT IF EXISTS fk_xml_entrada_documento_fiscal;
+        </sql>
+        <sql>
+            ALTER TABLE xml_entrada ALTER COLUMN id_doc_fiscal DROP NOT NULL;
+        </sql>
+        <sql>
+            ALTER TABLE xml_entrada ALTER COLUMN id_doc_fiscal DROP DEFAULT;
+        </sql>
+
+        <rollback>
+            <sql>
+                ALTER TABLE xml_entrada ALTER COLUMN id_doc_fiscal SET NOT NULL;
+            </sql>
+        </rollback>
+    </changeSet>
+
+</databaseChangeLog>

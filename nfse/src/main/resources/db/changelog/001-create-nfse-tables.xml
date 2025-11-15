@@ -1,0 +1,1990 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+
+    <changeSet id="001-create-enums" author="bruno">
+        <comment>Criação dos tipos enumerados (ENUMs) para o sistema</comment>
+        
+        <sql>
+            DO $$ BEGIN
+                CREATE TYPE tipo_pessoa_enum AS ENUM ('FISICA', 'JURIDICA');
+            EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+            DO $$ BEGIN
+                CREATE TYPE status_operacao_enum AS ENUM ('AGUARDANDO_COLETA', 'EM_TRANSITO', 'ENTREGUE', 'CANCELADA', 'FATURADO');
+            EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+            DO $$ BEGIN
+                CREATE TYPE tipo_custo_enum AS ENUM ('COMBUSTIVEL', 'PEDAGIO', 'DIARIA', 'MANUTENCAO', 'OUTROS');
+            EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+            DO $$ BEGIN
+                CREATE TYPE tipo_ocorrencia_enum AS ENUM ('ATRASO', 'AVARIA', 'EXTRAVIO', 'RECUSA_CLIENTE');
+            EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+            DO $$ BEGIN
+                CREATE TYPE tipo_documento_enum AS ENUM ('NFSE', 'CTE');
+            EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+            DO $$ BEGIN
+                CREATE TYPE status_sefaz_enum AS ENUM ('AGUARDANDO', 'AUTORIZADO', 'CANCELADO', 'REJEITADO', 'EM_PROCESSAMENTO');
+            EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+            DO $$ BEGIN
+                CREATE TYPE status_pagamento_enum AS ENUM ('ABERTO', 'PAGO', 'VENCIDO', 'PARCIAL');
+            EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+            DO $$ BEGIN
+                CREATE TYPE status_fila_enum AS ENUM ('AGUARDANDO', 'PROCESSANDO', 'CONCLUIDO', 'ERRO');
+            EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+            DO $$ BEGIN
+                CREATE TYPE tipo_log_acao_enum AS ENUM ('LOGIN_SUCESSO', 'LOGIN_FALHA', 'LOGOUT', 'CRIACAO', 'ATUALIZACAO', 'DELECAO', 'EMISSAO_DOCUMENTO', 'CANCELAMENTO_DOCUMENTO', 'ALTERACAO_PERMISSAO', 'ACESSO_NAO_AUTORIZADO', 'OUTRO');
+            EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+        </sql>
+    </changeSet>
+
+    <changeSet id="002-create-extension" author="bruno">
+        <comment>Habilita extensão para gerar UUIDs</comment>
+        
+        <sql>
+            CREATE EXTENSION IF NOT EXISTS "pgcrypto";
+        </sql>
+    </changeSet>
+
+    <changeSet id="003-create-empreendimento" author="bruno">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not>
+                <tableExists tableName="empreendimento"/>
+            </not>
+        </preConditions>
+        
+        <createTable tableName="empreendimento">
+            <column name="id_empreendimento" type="UUID" defaultValueComputed="gen_random_uuid()">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="identificacao" type="VARCHAR(100)"/>
+            <column name="cnpj" type="VARCHAR(14)">
+                <constraints nullable="false" unique="true"/>
+            </column>
+            <column name="razao_social" type="VARCHAR(200)"/>
+            <column name="nome_fantasia" type="VARCHAR(200)"/>
+            <column name="inscricao_estadual" type="VARCHAR(20)"/>
+            <column name="inscricao_municipal" type="VARCHAR(20)"/>
+            <column name="tipo_base" type="VARCHAR(50)" defaultValue="CENTRO_OPERACIONAL">
+                <constraints nullable="false"/>
+            </column>
+            <column name="ativo" type="BOOLEAN" defaultValueBoolean="true">
+                <constraints nullable="false"/>
+            </column>
+            <column name="responsavel_nome" type="VARCHAR(100)"/>
+            <column name="responsavel_sobrenome" type="VARCHAR(100)"/>
+            <column name="responsavel_cpf" type="VARCHAR(11)"/>
+            <column name="responsavel_telefone" type="VARCHAR(20)"/>
+            <column name="responsavel_email" type="VARCHAR(100)"/>
+            <column name="logradouro" type="VARCHAR(200)"/>
+            <column name="numero" type="VARCHAR(20)"/>
+            <column name="complemento" type="VARCHAR(100)"/>
+            <column name="bairro" type="VARCHAR(100)"/>
+            <column name="municipio" type="VARCHAR(100)"/>
+            <column name="uf" type="VARCHAR(2)"/>
+            <column name="cep" type="VARCHAR(8)"/>
+            <column name="pais" type="VARCHAR(50)" defaultValue="Brasil"/>
+            <column name="capacidade_armazenamento" type="DECIMAL(10, 2)"/>
+            <column name="area_total" type="DECIMAL(10, 2)"/>
+            <column name="licenca_ambiental" type="VARCHAR(50)"/>
+            <column name="telefone_principal" type="VARCHAR(20)"/>
+            <column name="telefone_secundario" type="VARCHAR(20)"/>
+            <column name="email_principal" type="VARCHAR(100)"/>
+            <column name="email_secundario" type="VARCHAR(100)"/>
+            <column name="data_criacao" type="TIMESTAMPTZ" defaultValueComputed="now()">
+                <constraints nullable="false"/>
+            </column>
+            <column name="data_atualizacao" type="TIMESTAMPTZ"/>
+            <column name="usuario_criacao" type="VARCHAR(100)"/>
+            <column name="usuario_atualizacao" type="VARCHAR(100)"/>
+            <column name="configuracoes_fiscais" type="JSONB"/>
+        </createTable>
+        
+        
+    </changeSet>
+
+    <changeSet id="004-create-usuario" author="bruno">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not>
+                <tableExists tableName="usuario"/>
+            </not>
+        </preConditions>
+        
+        <createTable tableName="usuario">
+            <column name="id_usuario" type="UUID" defaultValueComputed="gen_random_uuid()">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="nome_completo" type="VARCHAR(255)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="email" type="VARCHAR(255)">
+                <constraints nullable="false" unique="true"/>
+            </column>
+            <column name="hash_senha" type="VARCHAR(255)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="esta_ativo" type="BOOLEAN" defaultValue="true">
+                <constraints nullable="false"/>
+            </column>
+            <column name="criado_em" type="TIMESTAMPTZ" defaultValueComputed="now()">
+                <constraints nullable="false"/>
+            </column>
+            <column name="atualizado_em" type="TIMESTAMPTZ" defaultValueComputed="now()">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        
+        
+    </changeSet>
+
+    <changeSet id="005-create-sessoes-usuario" author="bruno">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not>
+                <tableExists tableName="sessao_usuario"/>
+            </not>
+        </preConditions>
+        
+        <createTable tableName="sessao_usuario">
+            <column name="id_sessao" type="UUID" defaultValueComputed="gen_random_uuid()">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="id_usuario" type="UUID">
+                <constraints nullable="false"/>
+            </column>
+            <column name="token_de_acesso" type="TEXT">
+                <constraints nullable="false" unique="true"/>
+            </column>
+            <column name="ip_acesso" type="VARCHAR(45)"/>
+            <column name="user_agent" type="TEXT"/>
+            <column name="data_expiracao" type="TIMESTAMPTZ">
+                <constraints nullable="false"/>
+            </column>
+            <column name="criado_em" type="TIMESTAMPTZ" defaultValueComputed="now()">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        
+        <addForeignKeyConstraint baseTableName="sessao_usuario" baseColumnNames="id_usuario"
+                                referencedTableName="usuario" referencedColumnNames="id_usuario"
+                                constraintName="fk_sessao_usuario_id_usuario"
+                                onDelete="CASCADE"/>
+                                
+        
+    </changeSet>
+
+    <changeSet id="006-create-modulo" author="bruno">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not>
+                <tableExists tableName="modulo"/>
+            </not>
+        </preConditions>
+        
+        <createTable tableName="modulo">
+            <column name="id_modulo" type="SERIAL">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="nome_modulo" type="VARCHAR(100)">
+                <constraints nullable="false" unique="true"/>
+            </column>
+            <column name="descricao" type="TEXT"/>
+        </createTable>
+        
+        
+    </changeSet>
+
+    <changeSet id="007-create-funcionalidade" author="bruno">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not>
+                <tableExists tableName="funcionalidade"/>
+            </not>
+        </preConditions>
+        
+        <createTable tableName="funcionalidade">
+            <column name="id_funcionalidade" type="SERIAL">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="id_modulo" type="INT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="nome_funcionalidade" type="VARCHAR(100)">
+                <constraints nullable="false" unique="true"/>
+            </column>
+            <column name="descricao" type="TEXT"/>
+        </createTable>
+        
+        <addForeignKeyConstraint baseTableName="funcionalidade" baseColumnNames="id_modulo"
+                                referencedTableName="modulo" referencedColumnNames="id_modulo"
+                                constraintName="fk_funcionalidade_id_modulo"/>
+                                
+        
+    </changeSet>
+
+    <changeSet id="008-create-perfil" author="bruno">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not>
+                <tableExists tableName="perfil"/>
+            </not>
+        </preConditions>
+        
+        <createTable tableName="perfil">
+            <column name="id_perfil" type="SERIAL">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="nome_perfil" type="VARCHAR(100)">
+                <constraints nullable="false" unique="true"/>
+            </column>
+        </createTable>
+        
+        
+    </changeSet>
+
+    <changeSet id="009-create-perfil-funcionalidade" author="bruno">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not>
+                <tableExists tableName="perfil_funcionalidade"/>
+            </not>
+        </preConditions>
+        
+        <createTable tableName="perfil_funcionalidade">
+            <column name="id_perfil" type="INT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="id_funcionalidade" type="INT">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        
+        <addPrimaryKey tableName="perfil_funcionalidade" columnNames="id_perfil, id_funcionalidade"/>
+        
+        <addForeignKeyConstraint baseTableName="perfil_funcionalidade" baseColumnNames="id_perfil"
+                                referencedTableName="perfil" referencedColumnNames="id_perfil"
+                                constraintName="fk_perfil_funcionalidade_id_perfil"
+                                onDelete="CASCADE"/>
+                                
+        <addForeignKeyConstraint baseTableName="perfil_funcionalidade" baseColumnNames="id_funcionalidade"
+                                referencedTableName="funcionalidade" referencedColumnNames="id_funcionalidade"
+                                constraintName="fk_perfil_funcionalidade_id_funcionalidade"
+                                onDelete="CASCADE"/>
+                                
+        
+    </changeSet>
+
+    <changeSet id="010-create-usuario-empreendimento-perfil" author="bruno">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not>
+                <tableExists tableName="usuario_empreendimento_perfil"/>
+            </not>
+        </preConditions>
+        
+        <createTable tableName="usuario_empreendimento_perfil">
+            <column name="id_usuario" type="UUID">
+                <constraints nullable="false"/>
+            </column>
+            <column name="id_empreendimento" type="UUID">
+                <constraints nullable="false"/>
+            </column>
+            <column name="id_perfil" type="INT">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        
+        <addPrimaryKey tableName="usuario_empreendimento_perfil" columnNames="id_usuario, id_empreendimento, id_perfil"/>
+        
+        <addForeignKeyConstraint baseTableName="usuario_empreendimento_perfil" baseColumnNames="id_usuario"
+                                referencedTableName="usuario" referencedColumnNames="id_usuario"
+                                constraintName="fk_usuario_empreendimento_perfil_id_usuario"
+                                onDelete="CASCADE"/>
+                                
+        <addForeignKeyConstraint baseTableName="usuario_empreendimento_perfil" baseColumnNames="id_empreendimento"
+                                referencedTableName="empreendimento" referencedColumnNames="id_empreendimento"
+                                constraintName="fk_usuario_empreendimento_perfil_id_empreendimento"
+                                onDelete="CASCADE"/>
+                                
+        <addForeignKeyConstraint baseTableName="usuario_empreendimento_perfil" baseColumnNames="id_perfil"
+                                referencedTableName="perfil" referencedColumnNames="id_perfil"
+                                constraintName="fk_usuario_empreendimento_perfil_id_perfil"
+                                onDelete="RESTRICT"/>
+                                
+        
+    </changeSet>
+
+    <changeSet id="011-create-pessoa" author="bruno">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not>
+                <tableExists tableName="pessoa"/>
+            </not>
+        </preConditions>
+        
+        <createTable tableName="pessoa">
+            <column name="id_pessoa" type="UUID" defaultValueComputed="gen_random_uuid()">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="id_empreendimento" type="UUID">
+                <constraints nullable="false"/>
+            </column>
+            <column name="tipo_pessoa" type="tipo_pessoa_enum">
+                <constraints nullable="false"/>
+            </column>
+            <column name="nome_razao_social" type="VARCHAR(255)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="cpf_cnpj" type="VARCHAR(14)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="email" type="VARCHAR(255)"/>
+            <column name="telefone" type="VARCHAR(20)"/>
+            <column name="criado_em" type="TIMESTAMPTZ" defaultValueComputed="now()">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        
+        <addForeignKeyConstraint baseTableName="pessoa" baseColumnNames="id_empreendimento"
+                                referencedTableName="empreendimento" referencedColumnNames="id_empreendimento"
+                                constraintName="fk_pessoa_id_empreendimento"
+                                onDelete="CASCADE"/>
+                                
+        <addUniqueConstraint tableName="pessoa" columnNames="id_empreendimento, cpf_cnpj"/>
+        
+        
+    </changeSet>
+
+    <changeSet id="012-create-operacoes-transporte" author="bruno">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not>
+                <tableExists tableName="operacao_transporte"/>
+            </not>
+        </preConditions>
+        
+        <createTable tableName="operacao_transporte">
+            <column name="id_operacao" type="UUID" defaultValueComputed="gen_random_uuid()">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="id_empreendimento" type="UUID">
+                <constraints nullable="false"/>
+            </column>
+            <column name="id_tomador" type="UUID">
+                <constraints nullable="false"/>
+            </column>
+            <column name="id_remetente" type="UUID">
+                <constraints nullable="false"/>
+            </column>
+            <column name="id_destinatario" type="UUID">
+                <constraints nullable="false"/>
+            </column>
+            <column name="status_operacao" type="status_operacao_enum">
+                <constraints nullable="false"/>
+            </column>
+            <column name="valor_frete_final" type="DECIMAL(18, 2)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="data_entrega_prevista" type="TIMESTAMPTZ">
+                <constraints nullable="false"/>
+            </column>
+            <column name="data_entrega_realizada" type="TIMESTAMPTZ"/>
+            <column name="criado_em" type="TIMESTAMPTZ" defaultValueComputed="now()">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        
+        <addForeignKeyConstraint baseTableName="operacao_transporte" baseColumnNames="id_empreendimento"
+                                referencedTableName="empreendimento" referencedColumnNames="id_empreendimento"
+                                constraintName="fk_operacao_transporte_id_empreendimento"
+                                onDelete="CASCADE"/>
+                                
+        <addForeignKeyConstraint baseTableName="operacao_transporte" baseColumnNames="id_tomador"
+                                referencedTableName="pessoa" referencedColumnNames="id_pessoa"
+                                constraintName="fk_operacao_transporte_id_tomador"/>
+                                
+        <addForeignKeyConstraint baseTableName="operacao_transporte" baseColumnNames="id_remetente"
+                                referencedTableName="pessoa" referencedColumnNames="id_pessoa"
+                                constraintName="fk_operacao_transporte_id_remetente"/>
+                                
+        <addForeignKeyConstraint baseTableName="operacao_transporte" baseColumnNames="id_destinatario"
+                                referencedTableName="pessoa" referencedColumnNames="id_pessoa"
+                                constraintName="fk_operacao_transporte_id_destinatario"/>
+                                
+        
+    </changeSet>
+
+    <changeSet id="013-create-custos-operacionais" author="bruno">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not>
+                <tableExists tableName="custo_operacional"/>
+            </not>
+        </preConditions>
+        
+        <createTable tableName="custo_operacional">
+            <column name="id_custo" type="BIGSERIAL">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="id_operacao" type="UUID">
+                <constraints nullable="false"/>
+            </column>
+            <column name="tipo_custo" type="tipo_custo_enum">
+                <constraints nullable="false"/>
+            </column>
+            <column name="valor" type="DECIMAL(18, 2)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="data_custo" type="DATE">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        
+        <addForeignKeyConstraint baseTableName="custo_operacional" baseColumnNames="id_operacao"
+                                referencedTableName="operacao_transporte" referencedColumnNames="id_operacao"
+                                constraintName="fk_custo_operacional_id_operacao"
+                                onDelete="CASCADE"/>
+                                
+        
+    </changeSet>
+
+    <changeSet id="014-create-ocorrencias-transporte" author="bruno">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not>
+                <tableExists tableName="ocorrencia_transporte"/>
+            </not>
+        </preConditions>
+        
+        <createTable tableName="ocorrencia_transporte">
+            <column name="id_ocorrencia" type="BIGSERIAL">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="id_operacao" type="UUID">
+                <constraints nullable="false"/>
+            </column>
+            <column name="data_ocorrencia" type="TIMESTAMPTZ" defaultValueComputed="now()">
+                <constraints nullable="false"/>
+            </column>
+            <column name="tipo_ocorrencia" type="tipo_ocorrencia_enum">
+                <constraints nullable="false"/>
+            </column>
+            <column name="descricao" type="TEXT"/>
+        </createTable>
+        
+        <addForeignKeyConstraint baseTableName="ocorrencia_transporte" baseColumnNames="id_operacao"
+                                referencedTableName="operacao_transporte" referencedColumnNames="id_operacao"
+                                constraintName="fk_ocorrencia_transporte_id_operacao"
+                                onDelete="CASCADE"/>
+                                
+        
+    </changeSet>
+
+    <changeSet id="015-create-documentos-fiscais" author="bruno">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not>
+                <tableExists tableName="documento_fiscal"/>
+            </not>
+        </preConditions>
+        
+        <createTable tableName="documento_fiscal">
+            <column name="id_doc_fiscal" type="UUID" defaultValueComputed="gen_random_uuid()">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="id_operacao_transporte" type="UUID">
+                <constraints nullable="false"/>
+            </column>
+            <column name="id_empreendimento" type="UUID">
+                <constraints nullable="false"/>
+            </column>
+            <column name="tipo_documento" type="tipo_documento_enum">
+                <constraints nullable="false"/>
+            </column>
+            <column name="numero_documento" type="BIGINT"/>
+            <column name="serie" type="VARCHAR(10)"/>
+            <column name="chave_acesso" type="VARCHAR(44)"/>
+            <column name="status_sefaz" type="status_sefaz_enum">
+                <constraints nullable="false"/>
+            </column>
+            <column name="data_emissao" type="TIMESTAMPTZ" defaultValueComputed="now()">
+                <constraints nullable="false"/>
+            </column>
+            <column name="valor_total" type="DECIMAL(18, 2)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="xml_emitido" type="TEXT"/>
+        </createTable>
+        
+        <addForeignKeyConstraint baseTableName="documento_fiscal" baseColumnNames="id_operacao_transporte"
+                                referencedTableName="operacao_transporte" referencedColumnNames="id_operacao"
+                                constraintName="fk_documento_fiscal_id_operacao_transporte"/>
+                                
+        <addForeignKeyConstraint baseTableName="documento_fiscal" baseColumnNames="id_empreendimento"
+                                referencedTableName="empreendimento" referencedColumnNames="id_empreendimento"
+                                constraintName="fk_documento_fiscal_id_empreendimento"/>
+                                
+    </changeSet>
+
+    <changeSet id="016-create-nfse" author="bruno">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not>
+                <tableExists tableName="nfse"/>
+            </not>
+        </preConditions>
+        
+        <createTable tableName="nfse">
+            <column name="id_doc_fiscal" type="UUID">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="rps_numero" type="BIGINT"/>
+            <column name="rps_serie" type="VARCHAR(5)"/>
+            <column name="rps_data_emissao" type="TIMESTAMPTZ"/>
+            <column name="data_competencia" type="DATE">
+                <constraints nullable="false"/>
+            </column>
+            <column name="codigo_verificacao" type="VARCHAR(100)"/>
+            <column name="natureza_operacao" type="SMALLINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="item_lista_servico" type="VARCHAR(10)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="codigo_cnae" type="VARCHAR(10)"/>
+            <column name="codigo_tributacao_municipio" type="VARCHAR(20)"/>
+            <column name="discriminacao" type="TEXT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="codigo_municipio_prestacao" type="VARCHAR(7)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="optante_simples_nacional" type="BOOLEAN">
+                <constraints nullable="false"/>
+            </column>
+            <column name="incentivador_cultural" type="BOOLEAN">
+                <constraints nullable="false"/>
+            </column>
+            <column name="valor_servicos" type="DECIMAL(18, 2)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="valor_deducoes" type="DECIMAL(18, 2)" defaultValue="0.00"/>
+            <column name="base_calculo" type="DECIMAL(18, 2)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="tipo_iss" type="VARCHAR(20)"/>
+            <column name="base_calculo_iss" type="DECIMAL(18, 2)"/>
+            <column name="aliquota_iss" type="DECIMAL(10, 4)"/>
+            <column name="valor_iss" type="DECIMAL(18, 2)"/>
+            <column name="tipo_iss_retido" type="VARCHAR(20)"/>
+            <column name="base_calculo_iss_retido" type="DECIMAL(18, 2)"/>
+            <column name="aliquota_iss_retido" type="DECIMAL(10, 4)"/>
+            <column name="valor_iss_retido" type="DECIMAL(18, 2)" defaultValue="0.00"/>
+            <column name="tipo_pis" type="VARCHAR(20)"/>
+            <column name="base_calculo_pis" type="DECIMAL(18, 2)"/>
+            <column name="aliquota_pis" type="DECIMAL(10, 4)"/>
+            <column name="valor_pis" type="DECIMAL(18, 2)" defaultValue="0.00"/>
+            <column name="tipo_cofins" type="VARCHAR(20)"/>
+            <column name="base_calculo_cofins" type="DECIMAL(18, 2)"/>
+            <column name="aliquota_cofins" type="DECIMAL(10, 4)"/>
+            <column name="valor_cofins" type="DECIMAL(18, 2)" defaultValue="0.00"/>
+            <column name="tipo_inss" type="VARCHAR(20)"/>
+            <column name="base_calculo_inss" type="DECIMAL(18, 2)"/>
+            <column name="aliquota_inss" type="DECIMAL(10, 4)"/>
+            <column name="valor_inss" type="DECIMAL(18, 2)" defaultValue="0.00"/>
+            <column name="tipo_ir" type="VARCHAR(20)"/>
+            <column name="base_calculo_ir" type="DECIMAL(18, 2)"/>
+            <column name="aliquota_ir" type="DECIMAL(10, 4)"/>
+            <column name="valor_ir" type="DECIMAL(18, 2)" defaultValue="0.00"/>
+            <column name="tipo_csll" type="VARCHAR(20)"/>
+            <column name="base_calculo_csll" type="DECIMAL(18, 2)"/>
+            <column name="aliquota_csll" type="DECIMAL(10, 4)"/>
+            <column name="valor_csll" type="DECIMAL(18, 2)" defaultValue="0.00"/>
+            <column name="valor_liquido_nfse" type="DECIMAL(18, 2)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="intermediario_cnpj_cpf" type="VARCHAR(14)"/>
+            <column name="intermediario_razao_social" type="VARCHAR(255)"/>
+            <column name="codigo_obra" type="VARCHAR(50)"/>
+            <column name="art" type="VARCHAR(50)"/>
+        </createTable>
+        
+        <addForeignKeyConstraint baseTableName="nfse" baseColumnNames="id_doc_fiscal"
+                                referencedTableName="documento_fiscal" referencedColumnNames="id_doc_fiscal"
+                                constraintName="fk_nfse_id_doc_fiscal"
+                                onDelete="CASCADE"/>
+                                
+        
+    </changeSet>
+
+    <changeSet id="017-create-documento-fiscal-itens" author="bruno">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not>
+                <tableExists tableName="documento_fiscal_item"/>
+            </not>
+        </preConditions>
+        
+        <createTable tableName="documento_fiscal_item">
+            <column name="id_item" type="BIGSERIAL">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="id_doc_fiscal" type="UUID">
+                <constraints nullable="false"/>
+            </column>
+            <column name="descricao" type="VARCHAR(500)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="quantidade" type="DECIMAL(18, 4)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="valor_unitario" type="DECIMAL(18, 4)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="valor_total" type="DECIMAL(18, 2)">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        
+        <addForeignKeyConstraint baseTableName="documento_fiscal_item" baseColumnNames="id_doc_fiscal"
+                                referencedTableName="documento_fiscal" referencedColumnNames="id_doc_fiscal"
+                                constraintName="fk_documento_fiscal_item_id_doc_fiscal"
+                                onDelete="CASCADE"/>
+                                
+        
+    </changeSet>
+
+    <changeSet id="018-create-contas-a-receber" author="bruno">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not>
+                <tableExists tableName="conta_a_receber"/>
+            </not>
+        </preConditions>
+        
+        <createTable tableName="conta_a_receber">
+            <column name="id_conta" type="UUID" defaultValueComputed="gen_random_uuid()">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="id_doc_fiscal" type="UUID">
+                <constraints nullable="false"/>
+            </column>
+            <column name="id_empreendimento" type="UUID">
+                <constraints nullable="false"/>
+            </column>
+            <column name="valor_total" type="DECIMAL(18, 2)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="data_vencimento" type="DATE">
+                <constraints nullable="false"/>
+            </column>
+            <column name="status_pagamento" type="status_pagamento_enum">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        
+        <addForeignKeyConstraint baseTableName="conta_a_receber" baseColumnNames="id_doc_fiscal"
+                                referencedTableName="documento_fiscal" referencedColumnNames="id_doc_fiscal"
+                                constraintName="fk_conta_a_receber_id_doc_fiscal"/>
+                                
+        <addForeignKeyConstraint baseTableName="conta_a_receber" baseColumnNames="id_empreendimento"
+                                referencedTableName="empreendimento" referencedColumnNames="id_empreendimento"
+                                constraintName="fk_conta_a_receber_id_empreendimento"/>
+                                
+        
+    </changeSet>
+
+    <changeSet id="019-create-fila-emissao-documentos" author="bruno">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not>
+                <tableExists tableName="fila_emissao_documento"/>
+            </not>
+        </preConditions>
+        
+        <createTable tableName="fila_emissao_documento">
+            <column name="id_job" type="BIGSERIAL">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="id_empreendimento" type="UUID">
+                <constraints nullable="false"/>
+            </column>
+            <column name="id_usuario_solicitante" type="UUID"/>
+            <column name="parametros" type="JSONB">
+                <constraints nullable="false"/>
+            </column>
+            <column name="status" type="status_fila_enum" defaultValue="AGUARDANDO">
+                <constraints nullable="false"/>
+            </column>
+            <column name="mensagem_erro" type="TEXT"/>
+            <column name="tentativas" type="SMALLINT" defaultValue="0"/>
+            <column name="criado_em" type="TIMESTAMPTZ" defaultValueComputed="now()">
+                <constraints nullable="false"/>
+            </column>
+            <column name="processado_em" type="TIMESTAMPTZ"/>
+        </createTable>
+        
+        <addForeignKeyConstraint baseTableName="fila_emissao_documento" baseColumnNames="id_empreendimento"
+                                referencedTableName="empreendimento" referencedColumnNames="id_empreendimento"
+                                constraintName="fk_fila_emissao_documento_id_empreendimento"/>
+                                
+        <addForeignKeyConstraint baseTableName="fila_emissao_documento" baseColumnNames="id_usuario_solicitante"
+                                referencedTableName="usuario" referencedColumnNames="id_usuario"
+                                constraintName="fk_fila_emissao_documento_id_usuario_solicitante"/>
+                                
+        
+    </changeSet>
+
+    <changeSet id="020-create-logs-auditoria" author="bruno">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not>
+                <tableExists tableName="log_auditoria"/>
+            </not>
+        </preConditions>
+        
+        <createTable tableName="log_auditoria">
+            <column name="id_log" type="BIGSERIAL">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="timestamp_evento" type="TIMESTAMPTZ" defaultValueComputed="now()">
+                <constraints nullable="false"/>
+            </column>
+            <column name="id_empreendimento" type="UUID"/>
+            <column name="id_usuario" type="UUID"/>
+            <column name="acao" type="tipo_log_acao_enum">
+                <constraints nullable="false"/>
+            </column>
+            <column name="entidade_afetada" type="VARCHAR(100)"/>
+            <column name="id_entidade_afetada" type="VARCHAR(255)"/>
+            <column name="detalhes" type="JSONB"/>
+            <column name="sucesso" type="BOOLEAN">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        
+        <addForeignKeyConstraint baseTableName="log_auditoria" baseColumnNames="id_empreendimento"
+                                referencedTableName="empreendimento" referencedColumnNames="id_empreendimento"
+                                constraintName="fk_log_auditoria_id_empreendimento"/>
+                                
+        <addForeignKeyConstraint baseTableName="log_auditoria" baseColumnNames="id_usuario"
+                                referencedTableName="usuario" referencedColumnNames="id_usuario"
+                                constraintName="fk_log_auditoria_id_usuario"/>
+                                
+        
+    </changeSet>
+
+    <changeSet id="021-create-fato-faturamento" author="bruno">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not>
+                <tableExists tableName="fato_faturamento"/>
+            </not>
+        </preConditions>
+        
+        <createTable tableName="fato_faturamento">
+            <column name="id_fato" type="BIGSERIAL">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="id_operacao" type="UUID">
+                <constraints nullable="false"/>
+            </column>
+            <column name="id_empreendimento" type="UUID">
+                <constraints nullable="false"/>
+            </column>
+            <column name="id_tomador" type="UUID">
+                <constraints nullable="false"/>
+            </column>
+            <column name="sk_data_emissao" type="INT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="valor_total_servico" type="DECIMAL(18, 2)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="valor_total_custos" type="DECIMAL(18, 2)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="lucro_bruto" type="DECIMAL(18, 2)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="atrasou_entrega" type="BOOLEAN"/>
+        </createTable>
+        
+        
+    </changeSet>
+
+    <changeSet id="022-idx-sessoes-usuario" author="bruno">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not><indexExists indexName="idx_sessao_usuario_id_usuario"/></not>
+        </preConditions>
+        <createIndex tableName="sessao_usuario" indexName="idx_sessao_usuario_id_usuario">
+            <column name="id_usuario"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="023-idx-usuario-empreendimento" author="bruno">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not><indexExists indexName="idx_usuario_empreendimento_perfil_empreendimento"/></not>
+        </preConditions>
+        <createIndex tableName="usuario_empreendimento_perfil" indexName="idx_usuario_empreendimento_perfil_empreendimento">
+            <column name="id_empreendimento"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="024-idx-operacoes-status-data" author="bruno">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not><indexExists indexName="idx_operacao_transporte_status_data"/></not>
+        </preConditions>
+        <createIndex tableName="operacao_transporte" indexName="idx_operacao_transporte_status_data">
+            <column name="status_operacao"/>
+            <column name="data_entrega_prevista"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="025-idx-car-status-venc" author="bruno">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not><indexExists indexName="idx_conta_a_receber_status_vencimento"/></not>
+        </preConditions>
+        <createIndex tableName="conta_a_receber" indexName="idx_conta_a_receber_status_vencimento">
+            <column name="status_pagamento"/>
+            <column name="data_vencimento"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="026-idx-docfisc-operacao" author="bruno">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not><indexExists indexName="idx_documento_fiscal_operacao"/></not>
+        </preConditions>
+        <createIndex tableName="documento_fiscal" indexName="idx_documento_fiscal_operacao">
+            <column name="id_operacao_transporte"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="027-idx-nfse-competencia" author="bruno">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not><indexExists indexName="idx_nfse_data_competencia"/></not>
+        </preConditions>
+        <createIndex tableName="nfse" indexName="idx_nfse_data_competencia">
+            <column name="data_competencia"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="028-idx-fila-status" author="bruno">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not><indexExists indexName="idx_fila_emissao_status"/></not>
+        </preConditions>
+        <createIndex tableName="fila_emissao_documento" indexName="idx_fila_emissao_status">
+            <column name="status"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="029-idx-logs-entidade" author="bruno">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not><indexExists indexName="idx_logs_auditoria_entidade"/></not>
+        </preConditions>
+        <createIndex tableName="log_auditoria" indexName="idx_logs_auditoria_entidade">
+            <column name="entidade_afetada"/>
+            <column name="id_entidade_afetada"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="030-idx-fato-chaves" author="bruno">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not><indexExists indexName="idx_fato_faturamento_chaves_dim"/></not>
+        </preConditions>
+        <createIndex tableName="fato_faturamento" indexName="idx_fato_faturamento_chaves_dim">
+            <column name="sk_data_emissao"/>
+            <column name="id_empreendimento"/>
+            <column name="id_tomador"/>
+        </createIndex>
+    </changeSet>
+
+    <!-- ============================================================================= -->
+    <!-- CRIAÇÃO DA TABELA CT-E -->
+    <!-- ============================================================================= -->
+    <changeSet id="031-create-cte" author="bruno">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not><tableExists tableName="cte"/></not>
+        </preConditions>
+        <createTable tableName="cte">
+            <column name="id_doc_fiscal" type="UUID">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="numero_cte" type="BIGINT"/>
+            <column name="serie_cte" type="VARCHAR(3)"/>
+            <column name="data_emissao_cte" type="TIMESTAMPTZ"/>
+            <column name="chave_acesso_cte" type="VARCHAR(44)">
+                <constraints unique="true"/>
+            </column>
+            <column name="codigo_municipio_envio" type="VARCHAR(7)"/>
+            <column name="tipo_servico" type="VARCHAR(2)"/>
+            <column name="modal" type="VARCHAR(2)"/>
+            <column name="modelo_documento" type="VARCHAR(2)"/>
+            <column name="tipo_cte" type="VARCHAR(2)"/>
+            <column name="natureza_operacao" type="VARCHAR(2)"/>
+            <column name="cfop" type="VARCHAR(4)"/>
+            <column name="valor_total" type="DECIMAL(18, 2)"/>
+            <column name="valor_receber" type="DECIMAL(18, 2)"/>
+            <column name="valor_imposto" type="DECIMAL(18, 2)"/>
+            <column name="peso_bruto" type="DECIMAL(18, 3)"/>
+            <column name="peso_liquido" type="DECIMAL(18, 3)"/>
+            <column name="quantidade_volumes" type="INTEGER"/>
+            <column name="especie_volumes" type="VARCHAR(50)"/>
+            <column name="marca_volumes" type="VARCHAR(50)"/>
+            <column name="numero_volumes" type="VARCHAR(50)"/>
+            <column name="valor_carga" type="DECIMAL(18, 2)"/>
+            <column name="observacoes" type="TEXT"/>
+            <column name="data_prevista_entrega" type="DATE"/>
+            <column name="data_entrega" type="DATE"/>
+            <column name="tipo_documento_anterior" type="VARCHAR(2)"/>
+            <column name="numero_documento_anterior" type="BIGINT"/>
+            <column name="serie_documento_anterior" type="VARCHAR(3)"/>
+            <column name="subserie_documento_anterior" type="VARCHAR(2)"/>
+            <column name="valor_documento_anterior" type="DECIMAL(18, 2)"/>
+            <column name="data_emissao_documento_anterior" type="DATE"/>
+            <column name="codigo_municipio_origem" type="VARCHAR(7)"/>
+            <column name="nome_municipio_origem" type="VARCHAR(100)"/>
+            <column name="uf_origem" type="VARCHAR(2)"/>
+            <column name="codigo_municipio_destino" type="VARCHAR(7)"/>
+            <column name="nome_municipio_destino" type="VARCHAR(100)"/>
+            <column name="uf_destino" type="VARCHAR(2)"/>
+            <column name="codigo_municipio_coleta" type="VARCHAR(7)"/>
+            <column name="nome_municipio_coleta" type="VARCHAR(100)"/>
+            <column name="uf_coleta" type="VARCHAR(2)"/>
+            <column name="cep_coleta" type="VARCHAR(8)"/>
+            <column name="logradouro_coleta" type="VARCHAR(200)"/>
+            <column name="numero_coleta" type="VARCHAR(10)"/>
+            <column name="complemento_coleta" type="VARCHAR(100)"/>
+            <column name="bairro_coleta" type="VARCHAR(100)"/>
+            <column name="codigo_municipio_entrega" type="VARCHAR(7)"/>
+            <column name="nome_municipio_entrega" type="VARCHAR(100)"/>
+            <column name="uf_entrega" type="VARCHAR(2)"/>
+            <column name="cep_entrega" type="VARCHAR(8)"/>
+            <column name="logradouro_entrega" type="VARCHAR(200)"/>
+            <column name="numero_entrega" type="VARCHAR(10)"/>
+            <column name="complemento_entrega" type="VARCHAR(100)"/>
+            <column name="bairro_entrega" type="VARCHAR(100)"/>
+            <column name="data_entrega_prevista" type="DATE"/>
+            <column name="data_entrega_realizada" type="DATE"/>
+            <column name="hora_entrega_prevista" type="VARCHAR(10)"/>
+            <column name="hora_entrega_realizada" type="VARCHAR(10)"/>
+            <column name="codigo_municipio_redespacho" type="VARCHAR(7)"/>
+            <column name="nome_municipio_redespacho" type="VARCHAR(100)"/>
+            <column name="uf_redespacho" type="VARCHAR(2)"/>
+        </createTable>
+        <addForeignKeyConstraint baseTableName="cte" baseColumnNames="id_doc_fiscal" constraintName="fk_cte_documento_fiscal" referencedTableName="documento_fiscal" referencedColumnNames="id_doc_fiscal"/>
+    </changeSet>
+
+    <!-- ============================================================================= -->
+    <!-- CRIAÇÃO DA TABELA CT-E PERCURSO -->
+    <!-- ============================================================================= -->
+    <changeSet id="032-create-cte-percurso" author="bruno">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not><tableExists tableName="cte_percurso"/></not>
+        </preConditions>
+        <createTable tableName="cte_percurso">
+            <column name="id_percurso" type="UUID">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="id_doc_fiscal" type="UUID">
+                <constraints nullable="false"/>
+            </column>
+            <column name="sequencia" type="INTEGER">
+                <constraints nullable="false"/>
+            </column>
+            <column name="codigo_municipio" type="VARCHAR(7)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="nome_municipio" type="VARCHAR(100)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="uf" type="VARCHAR(2)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="tipo_operacao" type="VARCHAR(20)"/>
+            <column name="observacoes" type="VARCHAR(500)"/>
+        </createTable>
+        <addForeignKeyConstraint baseTableName="cte_percurso" baseColumnNames="id_doc_fiscal" constraintName="fk_cte_percurso_cte" referencedTableName="cte" referencedColumnNames="id_doc_fiscal"/>
+    </changeSet>
+
+    <!-- ============================================================================= -->
+    <!-- TABELA CTE_FLUXO -->
+    <!-- ============================================================================= -->
+    <changeSet id="049-create-cte-fluxo" author="bruno">
+        <preConditions>
+            <not>
+                <tableExists tableName="cte_fluxo"/>
+            </not>
+        </preConditions>
+        <createTable tableName="cte_fluxo">
+            <column name="id_fluxo" type="UUID">
+                <constraints primaryKey="true"/>
+            </column>
+            <column name="id_doc_fiscal" type="UUID">
+                <constraints nullable="false"/>
+            </column>
+            <column name="sequencia" type="INTEGER"/>
+            <column name="aeroporto_origem" type="VARCHAR(10)"/>
+            <column name="aeroporto_destino" type="VARCHAR(10)"/>
+            <column name="observacoes" type="TEXT"/>
+        </createTable>
+    </changeSet>
+
+    <changeSet id="050-create-cte-fluxo-indexes" author="bruno">
+        <preConditions>
+            <not>
+                <indexExists indexName="idx_cte_fluxo_doc_fiscal"/>
+            </not>
+        </preConditions>
+        <createIndex tableName="cte_fluxo" indexName="idx_cte_fluxo_doc_fiscal">
+            <column name="id_doc_fiscal"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="051-create-cte-fluxo-sequencia-index" author="bruno">
+        <preConditions>
+            <not>
+                <indexExists indexName="idx_cte_fluxo_sequencia"/>
+            </not>
+        </preConditions>
+        <createIndex tableName="cte_fluxo" indexName="idx_cte_fluxo_sequencia">
+            <column name="id_doc_fiscal"/>
+            <column name="sequencia"/>
+        </createIndex>
+    </changeSet>
+
+    <!-- ============================================================================= -->
+    <!-- TABELA CTE_REMETENTE -->
+    <!-- ============================================================================= -->
+    <changeSet id="052-create-cte-remetente" author="bruno">
+        <preConditions>
+            <not>
+                <tableExists tableName="cte_remetente"/>
+            </not>
+        </preConditions>
+        <createTable tableName="cte_remetente">
+            <column name="id_remetente" type="UUID">
+                <constraints primaryKey="true"/>
+            </column>
+            <column name="id_doc_fiscal" type="UUID">
+                <constraints nullable="false"/>
+            </column>
+            <column name="cnpj" type="VARCHAR(14)"/>
+            <column name="ie" type="VARCHAR(20)"/>
+            <column name="nome_razao_social" type="VARCHAR(200)"/>
+            <column name="nome_fantasia" type="VARCHAR(200)"/>
+            <column name="logradouro" type="VARCHAR(200)"/>
+            <column name="numero" type="VARCHAR(10)"/>
+            <column name="bairro" type="VARCHAR(100)"/>
+            <column name="codigo_municipio" type="VARCHAR(7)"/>
+            <column name="nome_municipio" type="VARCHAR(100)"/>
+            <column name="cep" type="VARCHAR(8)"/>
+            <column name="uf" type="VARCHAR(2)"/>
+            <column name="pais" type="VARCHAR(50)"/>
+        </createTable>
+    </changeSet>
+
+    <changeSet id="053-create-cte-remetente-indexes" author="bruno">
+        <preConditions>
+            <not>
+                <indexExists indexName="idx_cte_remetente_doc_fiscal"/>
+            </not>
+        </preConditions>
+        <createIndex tableName="cte_remetente" indexName="idx_cte_remetente_doc_fiscal">
+            <column name="id_doc_fiscal"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="054-create-cte-remetente-cnpj-index" author="bruno">
+        <preConditions>
+            <not>
+                <indexExists indexName="idx_cte_remetente_cnpj"/>
+            </not>
+        </preConditions>
+        <createIndex tableName="cte_remetente" indexName="idx_cte_remetente_cnpj">
+            <column name="cnpj"/>
+        </createIndex>
+    </changeSet>
+
+    <!-- ============================================================================= -->
+    <!-- TABELA CTE_EXPEDIDOR -->
+    <!-- ============================================================================= -->
+    <changeSet id="055-create-cte-expedidor" author="bruno">
+        <preConditions>
+            <not>
+                <tableExists tableName="cte_expedidor"/>
+            </not>
+        </preConditions>
+        <createTable tableName="cte_expedidor">
+            <column name="id_expedidor" type="UUID">
+                <constraints primaryKey="true"/>
+            </column>
+            <column name="id_doc_fiscal" type="UUID">
+                <constraints nullable="false"/>
+            </column>
+            <column name="cnpj" type="VARCHAR(14)"/>
+            <column name="ie" type="VARCHAR(20)"/>
+            <column name="nome_razao_social" type="VARCHAR(200)"/>
+            <column name="logradouro" type="VARCHAR(200)"/>
+            <column name="numero" type="VARCHAR(10)"/>
+            <column name="bairro" type="VARCHAR(100)"/>
+            <column name="codigo_municipio" type="VARCHAR(7)"/>
+            <column name="nome_municipio" type="VARCHAR(100)"/>
+            <column name="cep" type="VARCHAR(8)"/>
+            <column name="uf" type="VARCHAR(2)"/>
+            <column name="pais" type="VARCHAR(50)"/>
+        </createTable>
+    </changeSet>
+
+    <changeSet id="056-create-cte-expedidor-indexes" author="bruno">
+        <preConditions>
+            <not>
+                <indexExists indexName="idx_cte_expedidor_doc_fiscal"/>
+            </not>
+        </preConditions>
+        <createIndex tableName="cte_expedidor" indexName="idx_cte_expedidor_doc_fiscal">
+            <column name="id_doc_fiscal"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="057-create-cte-expedidor-cnpj-index" author="bruno">
+        <preConditions>
+            <not>
+                <indexExists indexName="idx_cte_expedidor_cnpj"/>
+            </not>
+        </preConditions>
+        <createIndex tableName="cte_expedidor" indexName="idx_cte_expedidor_cnpj">
+            <column name="cnpj"/>
+        </createIndex>
+    </changeSet>
+
+    <!-- ============================================================================= -->
+    <!-- TABELA CTE_RECEBEDOR -->
+    <!-- ============================================================================= -->
+    <changeSet id="058-create-cte-recebedor" author="bruno">
+        <preConditions>
+            <not>
+                <tableExists tableName="cte_recebedor"/>
+            </not>
+        </preConditions>
+        <createTable tableName="cte_recebedor">
+            <column name="id_recebedor" type="UUID">
+                <constraints primaryKey="true"/>
+            </column>
+            <column name="id_doc_fiscal" type="UUID">
+                <constraints nullable="false"/>
+            </column>
+            <column name="cnpj" type="VARCHAR(14)"/>
+            <column name="ie" type="VARCHAR(20)"/>
+            <column name="nome_razao_social" type="VARCHAR(200)"/>
+            <column name="telefone" type="VARCHAR(20)"/>
+            <column name="email" type="VARCHAR(100)"/>
+            <column name="logradouro" type="VARCHAR(200)"/>
+            <column name="numero" type="VARCHAR(10)"/>
+            <column name="bairro" type="VARCHAR(100)"/>
+            <column name="codigo_municipio" type="VARCHAR(7)"/>
+            <column name="nome_municipio" type="VARCHAR(100)"/>
+            <column name="cep" type="VARCHAR(8)"/>
+            <column name="uf" type="VARCHAR(2)"/>
+        </createTable>
+    </changeSet>
+
+    <changeSet id="059-create-cte-recebedor-indexes" author="bruno">
+        <preConditions>
+            <not>
+                <indexExists indexName="idx_cte_recebedor_doc_fiscal"/>
+            </not>
+        </preConditions>
+        <createIndex tableName="cte_recebedor" indexName="idx_cte_recebedor_doc_fiscal">
+            <column name="id_doc_fiscal"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="060-create-cte-recebedor-cnpj-index" author="bruno">
+        <preConditions>
+            <not>
+                <indexExists indexName="idx_cte_recebedor_cnpj"/>
+            </not>
+        </preConditions>
+        <createIndex tableName="cte_recebedor" indexName="idx_cte_recebedor_cnpj">
+            <column name="cnpj"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="061-create-cte-recebedor-email-index" author="bruno">
+        <preConditions>
+            <not>
+                <indexExists indexName="idx_cte_recebedor_email"/>
+            </not>
+        </preConditions>
+        <createIndex tableName="cte_recebedor" indexName="idx_cte_recebedor_email">
+            <column name="email"/>
+        </createIndex>
+    </changeSet>
+
+    <!-- ============================================================================= -->
+    <!-- TABELA CTE_DESTINATARIO -->
+    <!-- ============================================================================= -->
+    <changeSet id="062-create-cte-destinatario" author="bruno">
+        <preConditions>
+            <not>
+                <tableExists tableName="cte_destinatario"/>
+            </not>
+        </preConditions>
+        <createTable tableName="cte_destinatario">
+            <column name="id_destinatario" type="UUID">
+                <constraints primaryKey="true"/>
+            </column>
+            <column name="id_doc_fiscal" type="UUID">
+                <constraints nullable="false"/>
+            </column>
+            <column name="cnpj" type="VARCHAR(14)"/>
+            <column name="ie" type="VARCHAR(20)"/>
+            <column name="nome_razao_social" type="VARCHAR(200)"/>
+            <column name="telefone" type="VARCHAR(20)"/>
+            <column name="email" type="VARCHAR(100)"/>
+            <column name="logradouro" type="VARCHAR(200)"/>
+            <column name="numero" type="VARCHAR(10)"/>
+            <column name="bairro" type="VARCHAR(100)"/>
+            <column name="codigo_municipio" type="VARCHAR(7)"/>
+            <column name="nome_municipio" type="VARCHAR(100)"/>
+            <column name="cep" type="VARCHAR(8)"/>
+            <column name="uf" type="VARCHAR(2)"/>
+        </createTable>
+    </changeSet>
+
+    <changeSet id="063-create-cte-destinatario-indexes" author="bruno">
+        <preConditions>
+            <not>
+                <indexExists indexName="idx_cte_destinatario_doc_fiscal"/>
+            </not>
+        </preConditions>
+        <createIndex tableName="cte_destinatario" indexName="idx_cte_destinatario_doc_fiscal">
+            <column name="id_doc_fiscal"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="064-create-cte-destinatario-cnpj-index" author="bruno">
+        <preConditions>
+            <not>
+                <indexExists indexName="idx_cte_destinatario_cnpj"/>
+            </not>
+        </preConditions>
+        <createIndex tableName="cte_destinatario" indexName="idx_cte_destinatario_cnpj">
+            <column name="cnpj"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="065-create-cte-destinatario-email-index" author="bruno">
+        <preConditions>
+            <not>
+                <indexExists indexName="idx_cte_destinatario_email"/>
+            </not>
+        </preConditions>
+        <createIndex tableName="cte_destinatario" indexName="idx_cte_destinatario_email">
+            <column name="email"/>
+        </createIndex>
+    </changeSet>
+
+    <!-- ============================================================================= -->
+    <!-- TABELA CTE_PRESTACAO -->
+    <!-- ============================================================================= -->
+    <changeSet id="066-create-cte-prestacao" author="bruno">
+        <preConditions>
+            <not>
+                <tableExists tableName="cte_prestacao"/>
+            </not>
+        </preConditions>
+        <createTable tableName="cte_prestacao">
+            <column name="id_prestacao" type="UUID">
+                <constraints primaryKey="true"/>
+            </column>
+            <column name="id_doc_fiscal" type="UUID">
+                <constraints nullable="false"/>
+            </column>
+            <column name="valor_total_prestacao" type="DECIMAL(18, 2)"/>
+            <column name="valor_receber" type="DECIMAL(18, 2)"/>
+        </createTable>
+    </changeSet>
+
+    <changeSet id="067-create-cte-prestacao-index" author="bruno">
+        <preConditions>
+            <not>
+                <indexExists indexName="idx_cte_prestacao_doc_fiscal"/>
+            </not>
+        </preConditions>
+        <createIndex tableName="cte_prestacao" indexName="idx_cte_prestacao_doc_fiscal">
+            <column name="id_doc_fiscal"/>
+        </createIndex>
+    </changeSet>
+
+    <!-- ============================================================================= -->
+    <!-- TABELA CTE_COMPONENTE_PRESTACAO -->
+    <!-- ============================================================================= -->
+    <changeSet id="068-create-cte-componente-prestacao" author="bruno">
+        <preConditions>
+            <not>
+                <tableExists tableName="cte_componente_prestacao"/>
+            </not>
+        </preConditions>
+        <createTable tableName="cte_componente_prestacao">
+            <column name="id_componente" type="UUID">
+                <constraints primaryKey="true"/>
+            </column>
+            <column name="id_doc_fiscal" type="UUID">
+                <constraints nullable="false"/>
+            </column>
+            <column name="sequencia" type="INTEGER"/>
+            <column name="nome_componente" type="VARCHAR(200)"/>
+            <column name="valor_componente" type="DECIMAL(18, 2)"/>
+        </createTable>
+    </changeSet>
+
+    <changeSet id="069-create-cte-componente-prestacao-indexes" author="bruno">
+        <preConditions>
+            <not>
+                <indexExists indexName="idx_cte_componente_doc_fiscal"/>
+            </not>
+        </preConditions>
+        <createIndex tableName="cte_componente_prestacao" indexName="idx_cte_componente_doc_fiscal">
+            <column name="id_doc_fiscal"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="070-create-cte-componente-sequencia-index" author="bruno">
+        <preConditions>
+            <not>
+                <indexExists indexName="idx_cte_componente_sequencia"/>
+            </not>
+        </preConditions>
+        <createIndex tableName="cte_componente_prestacao" indexName="idx_cte_componente_sequencia">
+            <column name="id_doc_fiscal"/>
+            <column name="sequencia"/>
+        </createIndex>
+    </changeSet>
+
+    <!-- ============================================================================= -->
+    <!-- TABELA CTE_ICMS -->
+    <!-- ============================================================================= -->
+    <changeSet id="071-create-cte-icms" author="bruno">
+        <preConditions>
+            <not>
+                <tableExists tableName="cte_icms"/>
+            </not>
+        </preConditions>
+        <createTable tableName="cte_icms">
+            <column name="id_icms" type="UUID">
+                <constraints primaryKey="true"/>
+            </column>
+            <column name="id_doc_fiscal" type="UUID">
+                <constraints nullable="false"/>
+            </column>
+            <column name="cst" type="VARCHAR(2)"/>
+            <column name="valor_base_calculo" type="DECIMAL(18, 2)"/>
+            <column name="aliquota_icms" type="DECIMAL(5, 2)"/>
+            <column name="valor_icms" type="DECIMAL(18, 2)"/>
+            <column name="valor_total_tributos" type="DECIMAL(18, 2)"/>
+        </createTable>
+    </changeSet>
+
+    <changeSet id="072-create-cte-icms-index" author="bruno">
+        <preConditions>
+            <not>
+                <indexExists indexName="idx_cte_icms_doc_fiscal"/>
+            </not>
+        </preConditions>
+        <createIndex tableName="cte_icms" indexName="idx_cte_icms_doc_fiscal">
+            <column name="id_doc_fiscal"/>
+        </createIndex>
+    </changeSet>
+
+    <!-- ============================================================================= -->
+    <!-- TABELA CTE_CARGA_QUANTIDADE -->
+    <!-- ============================================================================= -->
+    <changeSet id="073-create-cte-carga-quantidade" author="bruno">
+        <preConditions>
+            <not>
+                <tableExists tableName="cte_carga_quantidade"/>
+            </not>
+        </preConditions>
+        <createTable tableName="cte_carga_quantidade">
+            <column name="id_quantidade" type="UUID">
+                <constraints primaryKey="true"/>
+            </column>
+            <column name="id_doc_fiscal" type="UUID">
+                <constraints nullable="false"/>
+            </column>
+            <column name="sequencia" type="INTEGER"/>
+            <column name="codigo_unidade" type="VARCHAR(2)"/>
+            <column name="tipo_medida" type="VARCHAR(50)"/>
+            <column name="quantidade_carga" type="DECIMAL(18, 4)"/>
+        </createTable>
+    </changeSet>
+
+    <changeSet id="074-create-cte-carga-quantidade-indexes" author="bruno">
+        <preConditions>
+            <not>
+                <indexExists indexName="idx_cte_carga_quantidade_doc_fiscal"/>
+            </not>
+        </preConditions>
+        <createIndex tableName="cte_carga_quantidade" indexName="idx_cte_carga_quantidade_doc_fiscal">
+            <column name="id_doc_fiscal"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="075-create-cte-carga-quantidade-sequencia-index" author="bruno">
+        <preConditions>
+            <not>
+                <indexExists indexName="idx_cte_carga_quantidade_sequencia"/>
+            </not>
+        </preConditions>
+        <createIndex tableName="cte_carga_quantidade" indexName="idx_cte_carga_quantidade_sequencia">
+            <column name="id_doc_fiscal"/>
+            <column name="sequencia"/>
+        </createIndex>
+    </changeSet>
+
+    <!-- ============================================================================= -->
+    <!-- TABELA CTE_DOCUMENTO_ANEXO -->
+    <!-- ============================================================================= -->
+    <changeSet id="076-create-cte-documento-anexo" author="bruno">
+        <preConditions>
+            <not>
+                <tableExists tableName="cte_documento_anexo"/>
+            </not>
+        </preConditions>
+        <createTable tableName="cte_documento_anexo">
+            <column name="id_documento" type="UUID">
+                <constraints primaryKey="true"/>
+            </column>
+            <column name="id_doc_fiscal" type="UUID">
+                <constraints nullable="false"/>
+            </column>
+            <column name="sequencia" type="INTEGER"/>
+            <column name="tipo_documento" type="VARCHAR(10)"/>
+            <column name="chave_documento" type="VARCHAR(44)"/>
+        </createTable>
+    </changeSet>
+
+    <changeSet id="077-create-cte-documento-anexo-indexes" author="bruno">
+        <preConditions>
+            <not>
+                <indexExists indexName="idx_cte_documento_anexo_doc_fiscal"/>
+            </not>
+        </preConditions>
+        <createIndex tableName="cte_documento_anexo" indexName="idx_cte_documento_anexo_doc_fiscal">
+            <column name="id_doc_fiscal"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="078-create-cte-documento-anexo-chave-index" author="bruno">
+        <preConditions>
+            <not>
+                <indexExists indexName="idx_cte_documento_anexo_chave"/>
+            </not>
+        </preConditions>
+        <createIndex tableName="cte_documento_anexo" indexName="idx_cte_documento_anexo_chave">
+            <column name="chave_documento"/>
+        </createIndex>
+    </changeSet>
+
+    <!-- ============================================================================= -->
+    <!-- TABELA CTE_AUTORIZACAO -->
+    <!-- ============================================================================= -->
+    <changeSet id="079-create-cte-autorizacao" author="bruno">
+        <preConditions>
+            <not>
+                <tableExists tableName="cte_autorizacao"/>
+            </not>
+        </preConditions>
+        <createTable tableName="cte_autorizacao">
+            <column name="id_autorizacao" type="UUID">
+                <constraints primaryKey="true"/>
+            </column>
+            <column name="id_doc_fiscal" type="UUID">
+                <constraints nullable="false"/>
+            </column>
+            <column name="sequencia" type="INTEGER"/>
+            <column name="cnpj_autorizado" type="VARCHAR(14)"/>
+            <column name="cpf_autorizado" type="VARCHAR(11)"/>
+        </createTable>
+    </changeSet>
+
+    <changeSet id="080-create-cte-autorizacao-indexes" author="bruno">
+        <preConditions>
+            <not>
+                <indexExists indexName="idx_cte_autorizacao_doc_fiscal"/>
+            </not>
+        </preConditions>
+        <createIndex tableName="cte_autorizacao" indexName="idx_cte_autorizacao_doc_fiscal">
+            <column name="id_doc_fiscal"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="081-create-cte-autorizacao-cnpj-index" author="bruno">
+        <preConditions>
+            <not>
+                <indexExists indexName="idx_cte_autorizacao_cnpj"/>
+            </not>
+        </preConditions>
+        <createIndex tableName="cte_autorizacao" indexName="idx_cte_autorizacao_cnpj">
+            <column name="cnpj_autorizado"/>
+        </createIndex>
+    </changeSet>
+
+    <!-- ============================================================================= -->
+    <!-- ÍNDICES PARA CT-E -->
+    <!-- ============================================================================= -->
+    <changeSet id="033-create-cte-indexes" author="bruno">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not><indexExists indexName="idx_cte_chave_acesso"/></not>
+        </preConditions>
+        <createIndex tableName="cte" indexName="idx_cte_chave_acesso">
+            <column name="chave_acesso_cte"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="034-create-cte-percurso-indexes" author="bruno">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not><indexExists indexName="idx_cte_percurso_doc_fiscal"/></not>
+        </preConditions>
+        <createIndex tableName="cte_percurso" indexName="idx_cte_percurso_doc_fiscal">
+            <column name="id_doc_fiscal"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="035-create-cte-percurso-sequencia-index" author="bruno">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not><indexExists indexName="idx_cte_percurso_sequencia"/></not>
+        </preConditions>
+        <createIndex tableName="cte_percurso" indexName="idx_cte_percurso_sequencia">
+            <column name="id_doc_fiscal"/>
+            <column name="sequencia"/>
+        </createIndex>
+    </changeSet>
+
+    <!-- Alterar enums para VARCHAR -->
+    <changeSet id="036-alter-enums-to-varchar" author="bruno">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <columnExists tableName="documento_fiscal" columnName="status_sefaz"/>
+        </preConditions>
+        <sql>
+            -- Alterar status_sefaz de enum para VARCHAR
+            ALTER TABLE documento_fiscal 
+            ALTER COLUMN status_sefaz TYPE VARCHAR(50) 
+            USING status_sefaz::text;
+            
+            -- Alterar tipo_documento de enum para VARCHAR
+            ALTER TABLE documento_fiscal 
+            ALTER COLUMN tipo_documento TYPE VARCHAR(20) 
+            USING tipo_documento::text;
+        </sql>
+    </changeSet>
+
+    <!-- Tornar colunas nullable para facilitar integração -->
+    <changeSet id="037-make-columns-nullable" author="bruno">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <columnExists tableName="documento_fiscal" columnName="id_operacao_transporte"/>
+        </preConditions>
+        <sql>
+            -- Documentos fiscais
+            ALTER TABLE documento_fiscal ALTER COLUMN id_operacao_transporte DROP NOT NULL;
+            ALTER TABLE documento_fiscal ALTER COLUMN id_empreendimento DROP NOT NULL;
+            ALTER TABLE documento_fiscal ALTER COLUMN tipo_documento DROP NOT NULL;
+            ALTER TABLE documento_fiscal ALTER COLUMN status_sefaz DROP NOT NULL;
+            ALTER TABLE documento_fiscal ALTER COLUMN data_emissao DROP NOT NULL;
+            ALTER TABLE documento_fiscal ALTER COLUMN valor_total DROP NOT NULL;
+            
+            -- NFSE
+            ALTER TABLE nfse ALTER COLUMN data_competencia DROP NOT NULL;
+            ALTER TABLE nfse ALTER COLUMN natureza_operacao DROP NOT NULL;
+            ALTER TABLE nfse ALTER COLUMN item_lista_servico DROP NOT NULL;
+            ALTER TABLE nfse ALTER COLUMN discriminacao DROP NOT NULL;
+            ALTER TABLE nfse ALTER COLUMN codigo_municipio_prestacao DROP NOT NULL;
+            ALTER TABLE nfse ALTER COLUMN optante_simples_nacional DROP NOT NULL;
+            ALTER TABLE nfse ALTER COLUMN incentivador_cultural DROP NOT NULL;
+            ALTER TABLE nfse ALTER COLUMN valor_servicos DROP NOT NULL;
+            ALTER TABLE nfse ALTER COLUMN base_calculo DROP NOT NULL;
+            ALTER TABLE nfse ALTER COLUMN valor_liquido_nfse DROP NOT NULL;
+            
+            -- CT-e Percurso
+            ALTER TABLE cte_percurso ALTER COLUMN id_doc_fiscal DROP NOT NULL;
+            ALTER TABLE cte_percurso ALTER COLUMN sequencia DROP NOT NULL;
+            ALTER TABLE cte_percurso ALTER COLUMN codigo_municipio DROP NOT NULL;
+            ALTER TABLE cte_percurso ALTER COLUMN nome_municipio DROP NOT NULL;
+            ALTER TABLE cte_percurso ALTER COLUMN uf DROP NOT NULL;
+        </sql>
+    </changeSet>
+
+    <!-- Alterar xml_emitido para TEXT para suportar XMLs grandes -->
+    <changeSet id="038-alter-xml-emitido-to-text" author="bruno">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <columnExists tableName="documento_fiscal" columnName="xml_emitido"/>
+        </preConditions>
+        <sql>
+            ALTER TABLE documento_fiscal 
+            ALTER COLUMN xml_emitido TYPE TEXT;
+        </sql>
+    </changeSet>
+
+    <!-- Criar tabela para armazenar XMLs de entrada -->
+        <changeSet id="039-create-xml-entrada-table" author="bruno">
+            <preConditions onFail="MARK_RAN" onError="HALT">
+                <not><tableExists tableName="xml_entrada"/></not>
+            </preConditions>
+            <createTable tableName="xml_entrada">
+                <column name="id_xml" type="UUID">
+                    <constraints primaryKey="true" nullable="false"/>
+                </column>
+                <column name="id_doc_fiscal" type="UUID">
+                    <constraints nullable="false"/>
+                </column>
+                <column name="tipo_documento" type="VARCHAR(20)">
+                    <constraints nullable="false"/>
+                </column>
+                <column name="nome_arquivo" type="VARCHAR(255)"/>
+                <column name="tamanho_bytes" type="BIGINT"/>
+                <column name="conteudo_xml" type="TEXT">
+                    <constraints nullable="false"/>
+                </column>
+                <column name="hash_arquivo" type="VARCHAR(64)"/>
+                <column name="data_upload" type="TIMESTAMPTZ">
+                    <constraints nullable="false"/>
+                </column>
+                <column name="status_processamento" type="VARCHAR(20)">
+                    <constraints nullable="false"/>
+                </column>
+                <column name="erro_processamento" type="TEXT"/>
+            </createTable>
+            <addForeignKeyConstraint
+                baseTableName="xml_entrada"
+                baseColumnNames="id_doc_fiscal"
+                constraintName="fk_xml_entrada_documento_fiscal"
+                referencedTableName="documento_fiscal"
+                referencedColumnNames="id_doc_fiscal"/>
+            <createIndex tableName="xml_entrada" indexName="idx_xml_entrada_doc_fiscal">
+                <column name="id_doc_fiscal"/>
+            </createIndex>
+            <createIndex tableName="xml_entrada" indexName="idx_xml_entrada_tipo">
+                <column name="tipo_documento"/>
+            </createIndex>
+            <createIndex tableName="xml_entrada" indexName="idx_xml_entrada_hash">
+                <column name="hash_arquivo"/>
+            </createIndex>
+        </changeSet>
+
+        <changeSet id="040-expand-cte-column-sizes" author="bruno">
+            <preConditions onFail="MARK_RAN" onError="HALT">
+                <tableExists tableName="cte"/>
+            </preConditions>
+            <sql>
+                -- Expandir tamanhos das colunas do CT-e para preservar dados
+                ALTER TABLE cte ALTER COLUMN tipo_servico TYPE VARCHAR(10);
+                ALTER TABLE cte ALTER COLUMN modal TYPE VARCHAR(10);
+                ALTER TABLE cte ALTER COLUMN tipo_cte TYPE VARCHAR(10);
+                ALTER TABLE cte ALTER COLUMN natureza_operacao TYPE VARCHAR(50);
+                ALTER TABLE cte ALTER COLUMN cfop TYPE VARCHAR(10);
+                ALTER TABLE cte ALTER COLUMN uf_origem TYPE VARCHAR(10);
+                ALTER TABLE cte ALTER COLUMN uf_destino TYPE VARCHAR(10);
+                ALTER TABLE cte ALTER COLUMN uf_coleta TYPE VARCHAR(10);
+                ALTER TABLE cte ALTER COLUMN uf_entrega TYPE VARCHAR(10);
+                ALTER TABLE cte ALTER COLUMN uf_redespacho TYPE VARCHAR(10);
+                ALTER TABLE cte ALTER COLUMN serie_cte TYPE VARCHAR(10);
+                ALTER TABLE cte ALTER COLUMN serie_documento_anterior TYPE VARCHAR(10);
+                ALTER TABLE cte ALTER COLUMN subserie_documento_anterior TYPE VARCHAR(10);
+                ALTER TABLE cte ALTER COLUMN tipo_documento_anterior TYPE VARCHAR(10);
+                ALTER TABLE cte ALTER COLUMN cep_coleta TYPE VARCHAR(15);
+                ALTER TABLE cte ALTER COLUMN cep_entrega TYPE VARCHAR(15);
+                ALTER TABLE cte ALTER COLUMN numero_coleta TYPE VARCHAR(20);
+                ALTER TABLE cte ALTER COLUMN numero_entrega TYPE VARCHAR(20);
+                ALTER TABLE cte ALTER COLUMN numero_volumes TYPE VARCHAR(50);
+                ALTER TABLE cte ALTER COLUMN hora_entrega_prevista TYPE VARCHAR(10);
+                ALTER TABLE cte ALTER COLUMN hora_entrega_realizada TYPE VARCHAR(10);
+            </sql>
+        </changeSet>
+
+        <!-- ============================================================================= -->
+        <!-- REFATORAÇÃO: TABELAS SEPARADAS POR GRUPOS FUNCIONAIS -->
+        <!-- ============================================================================= -->
+
+        <!-- Tabela para identificação básica do CT-e -->
+        <changeSet id="041-create-cte-identificacao" author="bruno">
+            <preConditions onFail="MARK_RAN" onError="HALT">
+                <not><tableExists tableName="cte_identificacao"/></not>
+            </preConditions>
+            <createTable tableName="cte_identificacao">
+                <column name="id_doc_fiscal" type="UUID">
+                    <constraints primaryKey="true" nullable="false"/>
+                </column>
+                <column name="codigo_uf" type="VARCHAR(2)"/>
+                <column name="codigo_cte" type="VARCHAR(20)"/>
+                <column name="tipo_impressao" type="VARCHAR(2)"/>
+                <column name="tipo_emissao" type="VARCHAR(2)"/>
+                <column name="codigo_verificador" type="VARCHAR(1)"/>
+                <column name="ambiente_sefaz" type="VARCHAR(2)"/>
+                <column name="processo_emissao" type="VARCHAR(2)"/>
+                <column name="versao_processo" type="VARCHAR(10)"/>
+                <column name="retira" type="VARCHAR(2)"/>
+                <column name="indicador_ie_tomador" type="VARCHAR(2)"/>
+                <column name="tomador" type="VARCHAR(2)"/>
+            </createTable>
+            <addForeignKeyConstraint baseTableName="cte_identificacao" baseColumnNames="id_doc_fiscal" constraintName="fk_cte_identificacao_doc_fiscal" referencedTableName="documento_fiscal" referencedColumnNames="id_doc_fiscal"/>
+        </changeSet>
+
+        <!-- Tabela para complementos e observações -->
+        <changeSet id="042-create-cte-complementos" author="bruno">
+            <preConditions onFail="MARK_RAN" onError="HALT">
+                <not><tableExists tableName="cte_complementos"/></not>
+            </preConditions>
+            <createTable tableName="cte_complementos">
+                <column name="id_doc_fiscal" type="UUID">
+                    <constraints primaryKey="true" nullable="false"/>
+                </column>
+                <column name="carac_adicional" type="VARCHAR(100)"/>
+                <column name="carac_servico" type="VARCHAR(100)"/>
+                <column name="origem_calculo" type="VARCHAR(100)"/>
+                <column name="destino_calculo" type="VARCHAR(100)"/>
+                <column name="observacao_complementar" type="TEXT"/>
+                <column name="obs_campo" type="VARCHAR(50)"/>
+                <column name="obs_texto" type="TEXT"/>
+            </createTable>
+            <addForeignKeyConstraint baseTableName="cte_complementos" baseColumnNames="id_doc_fiscal" constraintName="fk_cte_complementos_doc_fiscal" referencedTableName="documento_fiscal" referencedColumnNames="id_doc_fiscal"/>
+        </changeSet>
+
+        <!-- Tabela para dados do emitente -->
+        <changeSet id="043-create-cte_emitente" author="bruno">
+            <preConditions onFail="MARK_RAN" onError="HALT">
+                <not><tableExists tableName="cte_emitente"/></not>
+            </preConditions>
+            <createTable tableName="cte_emitente">
+                <column name="id_doc_fiscal" type="UUID">
+                    <constraints primaryKey="true" nullable="false"/>
+                </column>
+                <column name="cnpj_emitente" type="VARCHAR(14)"/>
+                <column name="ie_emitente" type="VARCHAR(20)"/>
+                <column name="nome_emitente" type="VARCHAR(255)"/>
+                <column name="fantasia_emitente" type="VARCHAR(255)"/>
+                <column name="logradouro_emitente" type="VARCHAR(255)"/>
+                <column name="numero_emitente" type="VARCHAR(20)"/>
+                <column name="bairro_emitente" type="VARCHAR(100)"/>
+                <column name="municipio_emitente" type="VARCHAR(100)"/>
+                <column name="uf_emitente" type="VARCHAR(10)"/>
+                <column name="cep_emitente" type="VARCHAR(15)"/>
+                <column name="crt_emitente" type="VARCHAR(2)"/>
+            </createTable>
+            <addForeignKeyConstraint baseTableName="cte_emitente" baseColumnNames="id_doc_fiscal" constraintName="fk_cte_emitente_doc_fiscal" referencedTableName="documento_fiscal" referencedColumnNames="id_doc_fiscal"/>
+        </changeSet>
+
+        <!-- Tabela para impostos -->
+        <changeSet id="044-create-cte_impostos" author="bruno">
+            <preConditions onFail="MARK_RAN" onError="HALT">
+                <not><tableExists tableName="cte_impostos"/></not>
+            </preConditions>
+            <createTable tableName="cte_impostos">
+                <column name="id_doc_fiscal" type="UUID">
+                    <constraints primaryKey="true" nullable="false"/>
+                </column>
+                <column name="valor_base_icms" type="DECIMAL(18,2)"/>
+                <column name="aliquota_icms" type="DECIMAL(10,4)"/>
+                <column name="valor_icms" type="DECIMAL(18,2)"/>
+                <column name="valor_total_tributos" type="DECIMAL(18,2)"/>
+            </createTable>
+            <addForeignKeyConstraint baseTableName="cte_impostos" baseColumnNames="id_doc_fiscal" constraintName="fk_cte_impostos_doc_fiscal" referencedTableName="documento_fiscal" referencedColumnNames="id_doc_fiscal"/>
+        </changeSet>
+
+        <!-- Tabela para dados da carga -->
+        <changeSet id="045-create-cte_carga" author="bruno">
+            <preConditions onFail="MARK_RAN" onError="HALT">
+                <not><tableExists tableName="cte_carga"/></not>
+            </preConditions>
+            <createTable tableName="cte_carga">
+                <column name="id_doc_fiscal" type="UUID">
+                    <constraints primaryKey="true" nullable="false"/>
+                </column>
+                <column name="valor_carga_averbada" type="DECIMAL(18,2)"/>
+                <column name="produto_predominante" type="VARCHAR(100)"/>
+            </createTable>
+            <addForeignKeyConstraint baseTableName="cte_carga" baseColumnNames="id_doc_fiscal" constraintName="fk_cte_carga_doc_fiscal" referencedTableName="documento_fiscal" referencedColumnNames="id_doc_fiscal"/>
+        </changeSet>
+
+        <!-- Tabela para dados do modal aéreo -->
+        <changeSet id="046-create-cte_modal_aereo" author="bruno">
+            <preConditions onFail="MARK_RAN" onError="HALT">
+                <not><tableExists tableName="cte_modal_aereo"/></not>
+            </preConditions>
+            <createTable tableName="cte_modal_aereo">
+                <column name="id_doc_fiscal" type="UUID">
+                    <constraints primaryKey="true" nullable="false"/>
+                </column>
+                <column name="numero_oca" type="VARCHAR(20)"/>
+                <column name="classe_tarifa" type="VARCHAR(2)"/>
+                <column name="valor_tarifa" type="DECIMAL(18,2)"/>
+            </createTable>
+            <addForeignKeyConstraint baseTableName="cte_modal_aereo" baseColumnNames="id_doc_fiscal" constraintName="fk_cte_modal_aereo_doc_fiscal" referencedTableName="documento_fiscal" referencedColumnNames="id_doc_fiscal"/>
+        </changeSet>
+
+        <!-- Tabela para protocolo SEFAZ -->
+        <changeSet id="047-create-cte_protocolo" author="bruno">
+            <preConditions onFail="MARK_RAN" onError="HALT">
+                <not><tableExists tableName="cte_protocolo"/></not>
+            </preConditions>
+            <createTable tableName="cte_protocolo">
+                <column name="id_doc_fiscal" type="UUID">
+                    <constraints primaryKey="true" nullable="false"/>
+                </column>
+                <column name="numero_protocolo" type="VARCHAR(20)"/>
+                <column name="data_autorizacao" type="TIMESTAMPTZ"/>
+                <column name="status_sefaz_codigo" type="VARCHAR(10)"/>
+                <column name="status_sefaz_motivo" type="VARCHAR(255)"/>
+            </createTable>
+            <addForeignKeyConstraint baseTableName="cte_protocolo" baseColumnNames="id_doc_fiscal" constraintName="fk_cte_protocolo_doc_fiscal" referencedTableName="documento_fiscal" referencedColumnNames="id_doc_fiscal"/>
+        </changeSet>
+
+        <!-- Expandir tamanho do campo chave_acesso_cte -->
+        <changeSet id="048-expand-chave-acesso-cte" author="bruno">
+            <preConditions onFail="MARK_RAN" onError="HALT">
+                <columnExists tableName="cte" columnName="chave_acesso_cte"/>
+            </preConditions>
+            <comment>Expandir tamanho do campo chave_acesso_cte de VARCHAR(44) para VARCHAR(100)</comment>
+            <sql>
+                ALTER TABLE cte ALTER COLUMN chave_acesso_cte TYPE VARCHAR(100);
+            </sql>
+        </changeSet>
+
+        <!-- Adicionar coluna modelo_documento se não existir -->
+        <changeSet id="082-add-modelo-documento-column" author="bruno">
+            <preConditions onFail="MARK_RAN" onError="HALT">
+                <not>
+                    <columnExists tableName="cte" columnName="modelo_documento"/>
+                </not>
+            </preConditions>
+            <comment>Adicionar coluna modelo_documento à tabela cte</comment>
+            <sql>
+                ALTER TABLE cte ADD COLUMN modelo_documento VARCHAR(2);
+            </sql>
+        </changeSet>
+
+        <!-- PHASE 1: Tornar CTE raiz de forma aditiva e não disruptiva -->
+        <changeSet id="090-cte-root-phase1-additive-columns" author="bruno">
+            <preConditions onFail="MARK_RAN" onError="HALT">
+                <and>
+                    <tableExists tableName="cte"/>
+                </and>
+            </preConditions>
+            <comment>Adicionar colunas auxiliares para transição CTE como raiz (id_cte, status_sefaz, tipo_documento)</comment>
+            <sql>
+                ALTER TABLE cte ADD COLUMN IF NOT EXISTS id_cte UUID;
+            </sql>
+            <sql>
+                ALTER TABLE cte ADD COLUMN IF NOT EXISTS status_sefaz VARCHAR(50);
+            </sql>
+            <sql>
+                ALTER TABLE cte ADD COLUMN IF NOT EXISTS tipo_documento VARCHAR(20);
+            </sql>
+        </changeSet>
+
+        <changeSet id="091-cte-root-phase1-add-indexes" author="bruno">
+            <preConditions onFail="MARK_RAN" onError="HALT">
+                <and>
+                    <tableExists tableName="cte"/>
+                </and>
+            </preConditions>
+            <comment>Adicionar índices/unique para colunas auxiliares da CTE raiz</comment>
+            <sql>
+                ALTER TABLE cte ADD CONSTRAINT uq_cte_id_cte UNIQUE (id_cte);
+            </sql>
+            <sql>
+                CREATE INDEX IF NOT EXISTS idx_cte_id_cte ON cte(id_cte);
+            </sql>
+        </changeSet>
+
+        <changeSet id="092-cte-root-phase1-xml-entrada-link" author="bruno">
+            <preConditions onFail="MARK_RAN" onError="HALT">
+                <and>
+                    <tableExists tableName="xml_entrada"/>
+                </and>
+            </preConditions>
+            <comment>Adicionar coluna id_cte em xml_entrada referenciando cte.id_cte (nullable)</comment>
+            <sql>
+                ALTER TABLE xml_entrada ADD COLUMN IF NOT EXISTS id_cte UUID;
+            </sql>
+            <sql>
+                ALTER TABLE xml_entrada
+                ADD CONSTRAINT fk_xml_entrada_cte_id_cte
+                FOREIGN KEY (id_cte)
+                REFERENCES cte(id_cte)
+                ON DELETE SET NULL;
+            </sql>
+            <sql>
+                CREATE INDEX IF NOT EXISTS idx_xml_entrada_id_cte ON xml_entrada(id_cte);
+            </sql>
+        </changeSet>
+
+        <!-- PHASE 4/5: Migrar PK para CTE (id_cte) e preparar remoção de documento_fiscal -->
+        <changeSet id="093-cte-backfill-id-cte-and-promote-pk" author="bruno">
+            <preConditions onFail="MARK_RAN" onError="HALT">
+                <tableExists tableName="cte"/>
+            </preConditions>
+            <comment>Popular id_cte com UUID, torná-lo NOT NULL e chave primária de cte</comment>
+            <sql>
+                UPDATE cte SET id_cte = gen_random_uuid() WHERE id_cte IS NULL;
+            </sql>
+            <sql>
+                ALTER TABLE cte ALTER COLUMN id_cte SET NOT NULL;
+            </sql>
+            <sql>
+                ALTER TABLE cte_percurso DROP CONSTRAINT IF EXISTS fk_cte_percurso_cte;
+            </sql>
+            <sql>
+                ALTER TABLE cte DROP CONSTRAINT IF EXISTS cte_pkey;
+            </sql>
+            <sql>
+                ALTER TABLE cte ADD CONSTRAINT pk_cte PRIMARY KEY (id_cte);
+            </sql>
+        </changeSet>
+
+        <changeSet id="094-cte-percurso-link-to-id-cte" author="bruno">
+            <preConditions onFail="MARK_RAN" onError="HALT">
+                <tableExists tableName="cte_percurso"/>
+            </preConditions>
+            <comment>Adicionar coluna id_cte ao cte_percurso, popular por join com cte e criar FK</comment>
+            <sql>
+                ALTER TABLE cte_percurso ADD COLUMN IF NOT EXISTS id_cte UUID;
+            </sql>
+            <sql>
+                UPDATE cte_percurso p
+                SET id_cte = c.id_cte
+                FROM cte c
+                WHERE p.id_doc_fiscal = c.id_doc_fiscal AND p.id_cte IS NULL;
+            </sql>
+            <sql>
+                ALTER TABLE cte_percurso ALTER COLUMN id_cte SET NOT NULL;
+            </sql>
+            <sql>
+                ALTER TABLE cte_percurso
+                ADD CONSTRAINT fk_cte_percurso_cte_id_cte
+                FOREIGN KEY (id_cte)
+                REFERENCES cte(id_cte)
+                ON DELETE CASCADE;
+            </sql>
+        </changeSet>
+
+        <changeSet id="095-xml-entrada-backfill-id-cte" author="bruno">
+            <preConditions onFail="MARK_RAN" onError="HALT">
+                <tableExists tableName="xml_entrada"/>
+            </preConditions>
+            <comment>Popular xml_entrada.id_cte a partir de cte.id_cte</comment>
+            <sql>
+                UPDATE xml_entrada x
+                SET id_cte = c.id_cte
+                FROM cte c
+                WHERE x.id_doc_fiscal = c.id_doc_fiscal AND (x.id_cte IS NULL);
+            </sql>
+        </changeSet>
+
+        <changeSet id="096-cte-drop-fk-doc-fiscal-if-exists" author="bruno">
+            <preConditions onFail="MARK_RAN" onError="HALT">
+                <tableExists tableName="cte"/>
+            </preConditions>
+            <comment>Remover FK de cte para documento_fiscal (preparação para remoção futura)</comment>
+            <sql>
+                ALTER TABLE cte DROP CONSTRAINT IF EXISTS fk_cte_documento_fiscal;
+            </sql>
+        </changeSet>
+
+        <changeSet id="097-expand-docfisc-chave-acesso" author="bruno">
+            <preConditions onFail="MARK_RAN" onError="HALT">
+                <columnExists tableName="documento_fiscal" columnName="chave_acesso"/>
+            </preConditions>
+            <comment>Expandir tamanho do campo chave_acesso em documento_fiscal para evitar truncamento</comment>
+            <sql>
+                ALTER TABLE documento_fiscal ALTER COLUMN chave_acesso TYPE VARCHAR(100);
+            </sql>
+        </changeSet>
+
+    </databaseChangeLog>
+

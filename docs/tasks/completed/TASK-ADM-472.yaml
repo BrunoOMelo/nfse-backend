@@ -1,0 +1,38 @@
+﻿version: 1
+metadata:
+  id: "TASK-ADM-472"
+  specId: "SPEC-ADM-401"
+  title: "APIs administrativas e auditoria de usuários/bases"
+  assignees:
+    - "codex.agent"
+  createdAt: "2025-11-08"
+  status: "completed"
+context:
+  summary: >
+    Implementar os endpoints /api/admin/users e /api/admin/bases com serviços que
+    respeitam perfis ADMIN, aplicam validações de negócio e registram auditoria,
+    incluindo revogação de sessões e métricas operacionais.
+  deliverables:
+    - "Controllers e DTOs administrativos cobrindo CRUD de usuários, associação de bases e filtros paginados."
+    - "Serviços/domain services com regras de ativação/inativação, sincronismo usuario_empreendimento e SessionTokenService."
+    - "Logs estruturados, métricas Prometheus e registros na tabela usuario_credencial_auditoria."
+plan:
+  implementationSteps:
+    - "Criar UserAdminController/BaseAdminController, request/response DTOs e mapeadores reutilizando BaseService."
+    - "Desenvolver UserAdminService com validações de perfis, atualizações em cascata e auditoria persistida."
+    - "Integrar com SessionTokenService para revogar sessões e garantir segurança dos endpoints (Spring Security)."
+    - "Publicar métricas admin_* e logs em pt-BR conforme instruções de instrumentação."
+  dependencies:
+    - "TASK-ADM-471"
+links:
+  pullRequests: []
+  relatedDocs:
+    - "docs/specs/in-progress/SPEC-ADM-401.yaml"
+tracking:
+  statusNotes:
+    - "2025-11-13: Testes automatizados adiados nesta fase; priorizando APIs e auditoria."
+    - "2025-11-13: Métricas admin_* (admin_users_total, admin_user_base_links, admin_base_updates) e health indicators planejados."
+    - "2025-11-14: Controllers e serviços admin concluídos com auditoria, revogação de sessões e métricas registradas."
+
+
+

@@ -1,0 +1,45 @@
+version: 1
+metadata:
+  id: "SPEC-AAAA-NNN-SUFIXO"
+  parentId: "SPEC-AAAA-NNN"
+  title: "Incremento específico"
+  authors:
+    - "nome.sobrenome"
+  createdAt: "2025-01-01"
+classification:
+  mode: "spec-anchored"
+  status: "draft"
+context:
+  changeSummary: >
+    Resuma o escopo incremental, apontando a especificação base e o objetivo.
+  affectedSections:
+    - "Referências às seções da especificação principal."
+proposal:
+  updates:
+    backend:
+      - "nfse/src/main/java/.../ClasseImpactada"
+    frontend:
+      - "src/components/.../Arquivo.tsx"
+    infraestrutura:
+      - "Ajustes de integração, filas ou jobs."
+  removedScope:
+    - "Itens originalmente previstos e agora fora."
+scenarios:
+  - name: "Caminho principal"
+    acceptance:
+      - "Novo critério verificável."
+  - name: "Fallback ou exceção"
+    acceptance:
+      - "Comportamento esperado em caso de falha."
+dependencies:
+  prerequisites:
+    - "Stories, credenciais ou migrações necessárias."
+  followUp:
+    - "Trabalhos que surgem após a entrega."
+validation:
+  regressionTests:
+    - "Testes automatizados que precisam ser atualizados ou criados."
+  observability:
+    - "Logs, métricas ou dashboards afetados."
+openQuestions:
+  - "Pontos dependentes de alinhamento adicional."

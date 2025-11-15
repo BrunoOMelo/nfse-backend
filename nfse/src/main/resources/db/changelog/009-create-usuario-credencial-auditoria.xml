@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+
+    <changeSet id="009-create-usuario-credencial-auditoria" author="codex">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <tableExists tableName="usuario_credencial_auditoria"/>
+            </not>
+        </preConditions>
+
+        <createTable tableName="usuario_credencial_auditoria">
+            <column name="id" type="UUID" defaultValueComputed="gen_random_uuid()">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="usuario_id" type="UUID">
+                <constraints nullable="false"/>
+            </column>
+            <column name="ator_id" type="UUID"/>
+            <column name="acao" type="VARCHAR(80)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="detalhes" type="JSONB"/>
+            <column name="criado_em" type="TIMESTAMPTZ" defaultValueComputed="now()">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+
+        <addForeignKeyConstraint baseTableName="usuario_credencial_auditoria"
+                                 baseColumnNames="usuario_id"
+                                 referencedTableName="usuario_credencial"
+                                 referencedColumnNames="id"
+                                 constraintName="fk_usuario_auditoria_usuario"
+                                 onDelete="CASCADE"/>
+
+        <addForeignKeyConstraint baseTableName="usuario_credencial_auditoria"
+                                 baseColumnNames="ator_id"
+                                 referencedTableName="usuario_credencial"
+                                 referencedColumnNames="id"
+                                 constraintName="fk_usuario_auditoria_ator"
+                                 onDelete="SET NULL"/>
+
+        <createIndex tableName="usuario_credencial_auditoria" indexName="idx_usuario_auditoria_usuario">
+            <column name="usuario_id"/>
+        </createIndex>
+
+        <createIndex tableName="usuario_credencial_auditoria" indexName="idx_usuario_auditoria_acao">
+            <column name="acao"/>
+        </createIndex>
+    </changeSet>
+
+</databaseChangeLog>
+

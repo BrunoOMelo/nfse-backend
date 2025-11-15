@@ -1,0 +1,33 @@
+version: 1
+metadata:
+  id: "TASK-OBS-551"
+  specId: "SPEC-OBS-501"
+  title: "Persistir requests Focus CT-e e motor de retry"
+  assignees:
+    - "codex.agent"
+  createdAt: "2025-11-14"
+  status: "in-progress"
+context:
+  summary: >
+    Introduzir o armazenamento estruturado para cada requisição enviada à
+    FocusNFe, permitindo rastrear payloads, status e latência por tenant,
+    além de preparar um scheduler que reenvia operações com falha transitória.
+  deliverables:
+    - "Liquibase 012-create-focus-cte-request-table.xml aplicada com índices, FKs e rollback."
+    - "Entidades FocusCteRequest + repository JPA com consultas por tenant, status e referência."
+    - "FocusCteRequestService responsável por registrar requisições e atualizar status/resposta."
+    - "Scheduler (@Scheduled) que lê registros PENDING/ERROR com retry disponível e reexecuta via FocusNfeIntegrationService."
+plan:
+  implementationSteps:
+    - "Modelar FocusCteRequest (UUID, tenantId, reference, operation, payloads, status, retries, duration)."
+    - "Escrever changelog 012 e validar em ambiente local."
+    - "Criar FocusCteRequestRepository com buscas por reference e filtros de status."
+    - "Implementar FocusCteRequestService + mapper para salvar request/response e contar retries."
+    - "Adicionar scheduler com limites configuráveis (max retries por tenant, backoff) e logs em pt-BR."
+  dependencies: []
+links:
+  pullRequests: []
+  relatedDocs:
+    - "docs/specs/in-progress/SPEC-OBS-501.yaml"
+tracking:
+  statusNotes: []

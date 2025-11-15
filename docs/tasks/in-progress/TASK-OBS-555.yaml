@@ -1,0 +1,36 @@
+version: 1
+metadata:
+  id: "TASK-OBS-555"
+  specId: "SPEC-OBS-501"
+  title: "Observabilidade, feature flag e testes Focus CT-e"
+  assignees:
+    - "codex.agent"
+  createdAt: "2025-11-14"
+  status: "in-progress"
+context:
+  summary: >
+    Finalizar a integração adicionando métricas, logs estruturados, feature
+    flag de rollout e o pacote de testes (unitários/integrados) que garante o
+    fluxo completo de emissão, cancelamento e webhooks.
+  deliverables:
+    - "Exporters Prometheus (admin_fiscal_requests_total, duration, webhook_errors) com rótulos operation/status."
+    - "Configuração da feature flag focus.cte.enabled e documentação de rollout."
+    - "Dashboards/alertas descritos na spec registrados no repositório de infraestrutura."
+    - "Suite de testes cobrindo façade, scheduler, controlador e webhook—including cenários de retry e autorização."
+plan:
+  implementationSteps:
+    - "Instrumentar serviços com métricas e logs estruturados conforme spec."
+    - "Adicionar propriedades application-*.yml para flag e limites de retry."
+    - "Documentar métricas/alertas e atualizar README/ops playbook."
+    - "Criar testes unitários/integrados cobrindo emissão, cancelamento, retry e webhook (último passo do pacote)."
+  dependencies:
+    - "TASK-OBS-551"
+    - "TASK-OBS-552"
+    - "TASK-OBS-553"
+    - "TASK-OBS-554"
+links:
+  pullRequests: []
+  relatedDocs:
+    - "docs/specs/in-progress/SPEC-OBS-501.yaml"
+tracking:
+  statusNotes: []

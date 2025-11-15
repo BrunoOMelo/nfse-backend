@@ -1,0 +1,171 @@
+﻿version: 1
+metadata:
+  id: "SPEC-ADM-401"
+  title: "Gestão integrada de usuários e bases"
+  authors:
+    - "codex.agent"
+  createdAt: "2025-11-08"
+  stakeholders:
+    produto:
+      - "aline.campos"
+    tecnologia:
+      - "ricardo.souza"
+  tags:
+    - "admin"
+    - "usuarios"
+    - "bases"
+classification:
+  mode: "spec-first"
+  status: "draft"
+context:
+  problemStatement: >
+    Hoje o cadastro de usuários internos e o vínculo com empreendimentos dependem
+    de scripts SQL na tabela usuario_credencial, sem validações de domínio ou
+    registros de auditoria. A equipe de suporte não possui visão consolidada das
+    bases já ingestadas no backend (BaseController/BaseService) e precisa recorrer
+    a planilhas para descobrir quais usuários estão autorizados em cada operação.
+    Essa fragmentação aumenta o risco de concessão incorreta de acesso, dificulta
+    auditorias LGPD e prolonga o onboarding de novos clientes.
+  goals:
+    - Disponibilizar CRUD seguro de usuários internos com perfis, status e senha inicial.
+    - Permitir associação de um usuário a múltiplas bases com rastreabilidade e datas de vínculo.
+    - Expor visão única para consulta e edição de bases, reutilizando regras e filtros existentes.
+    - Registrar auditoria e métricas para acompanhar criação, alterações e desativação.
+  nonGoals:
+    - Implementar fluxo de autoatendimento ou convite para clientes externos.
+    - Integrar com diretórios corporativos ou SSO de terceiros nesta fase.
+    - Reescrever os serviços fiscais que já consomem dados de bases.
+  references:
+    - "nfse/src/main/java/com/br/nfse/application/controller/BaseController.java"
+    - "nfse/src/main/java/com/br/nfse/application/service/auth/InternalAuthService.java"
+    - "nfse/src/main/resources/db/changelog/002-create-auth-user-table.xml"
+    - "nfse-frontend/src/services/authStorage.ts"
+proposal:
+  solutionOverview: >
+    Será criado um módulo de Administração com duas abas (Usuários e Bases) no
+    frontend React. A aba de usuários proverá tabela paginada, filtros por status,
+    perfil e base, além de um drawer com formulário para cadastrar ou editar dados
+    básicos (nome, e-mail, telefone, username, perfis, senha provisória) e uma
+    grade para selecionar bases vinculadas. No backend Spring Boot, novos controladores
+    sob /api/admin/users exporão CRUD e operações de vínculo. O relacionamento
+    usuário-base será materializado na tabela usuario_empreendimento, com serviço dedicado
+    para sincronizar ativações/desativações e validar se a base existe e está ativa.
+    O cadastro de bases será revisitado com endpoints já disponíveis em BaseController,
+    adicionando paginação, filtros compostos e campos de auditoria consumíveis pela nova
+    UI. Toda alteração gerará eventos estruturados e será protegida por perfis ADMIN.
+  impactedAreas:
+    backend:
+      - "nfse/src/main/java/com/br/nfse/application/controller/admin/UserAdminController.java"
+      - "nfse/src/main/java/com/br/nfse/application/controller/admin/BaseAdminController.java"
+      - "nfse/src/main/java/com/br/nfse/application/service/auth/UserAdminService.java"
+      - "nfse/src/main/java/com/br/nfse/application/service/BaseService.java"
+      - "nfse/src/main/java/com/br/nfse/domain/entity/AuthUser.java"
+      - "nfse/src/main/java/com/br/nfse/domain/entity/UserBase.java"
+      - "nfse/src/main/java/com/br/nfse/domain/repository/AuthUserRepository.java"
+      - "nfse/src/main/java/com/br/nfse/domain/repository/UserBaseRepository.java"
+    frontend:
+      - "nfse-frontend/src/pages/Admin/UserManagementPage.tsx"
+      - "nfse-frontend/src/pages/Admin/BaseManagementPage.tsx"
+      - "nfse-frontend/src/components/Admin/UserFormModal.tsx"
+      - "nfse-frontend/src/components/Admin/BaseAssignmentDrawer.tsx"
+      - "nfse-frontend/src/services/admin/userAdminClient.ts"
+      - "nfse-frontend/src/services/admin/baseAdminClient.ts"
+    infraestrutura:
+      - "nfse/src/main/resources/db/changelog/005-alter-usuario-credencial-add-profile-fields.xml"
+      - "nfse/src/main/resources/db/changelog/006-create-usuario-base-table.xml"
+      - "nfse/src/main/resources/db/changelog/007-backfill-user-base-links.xml"
+      - "nfse/compose-keycloak.yaml"
+  dataChanges:
+    migrations:
+      - >
+        005-alter-usuario-credencial-add-profile-fields.xml: adiciona colunas
+        nome_completo, email, telefone, status (ATIVO/INATIVO), ultimo_login_em
+        e senha_atualizada_em na tabela usuario_credencial, cria índice único
+        para email e popula valores iniciais para usuários existentes.
+      - >
+        006-create-usuario_empreendimento-table.xml: cria tabela de junção com chaves
+        usuario_id, base_id, campos periodo_inicio/fim, flag principal e auditoria,
+        além de índices para pesquisa por base e por usuário.
+      - >
+        007-backfill-user-base-links.xml: popula usuario_empreendimento conforme dados já
+        existentes de id_empreendimento, normaliza registros órfãos e remove a
+        coluna id_empreendimento de usuario_credencial após a migração.
+    contratos:
+      - >
+        GET /api/admin/users?page=&size=&status=&role=&term=&baseId=: retorna
+        DTO com dados pessoais, perfis e resumo de bases (contagem e principais).
+      - >
+        POST /api/admin/users: cria usuário com senha temporária, recebe lista
+        de bases e devolve payload com IDs persistidos.
+      - >
+        PUT /api/admin/users/{id}: atualiza dados cadastrais e papéis mantendo
+        histórico de auditoria.
+      - >
+        PATCH /api/admin/users/{id}/bases: substitui vínculos através de lista
+        de UUIDs, retornando o conjunto final e datas efetivas.
+      - >
+        PATCH /api/admin/users/{id}/status: ativa ou inativa usuário e revoga
+        sessões em AuthSessionRepository.
+      - >
+        GET /api/admin/bases?page=&filters: oferece visão consolidada com
+        indicadores (ativo, tipo, UF) para alimentar a aba de bases.
+      - >
+        GET /api/admin/bases/{id}/users: lista usuários associados à base e
+        permite verificar dependências antes de desativá-la.
+  userJourney:
+    before: >
+      Suporte recebe solicitação via e-mail, cria registro direto no banco e
+      confirma manualmente se o usuário possui acesso à base correta. Alterações
+      em bases dependem de planilhas e não existe histórico de quem aplicou cada
+      mudança.
+    after: >
+      Analistas acessam a página Administração, filtram usuários/bases e executam
+      ações de cadastro, edição e inativação com validações automáticas. Qualquer
+      mudança gera auditoria e pode ser auditada via UI em minutos.
+scenarios:
+  - name: "Cadastro de usuário administrador com múltiplas bases"
+    description: >
+      Analista cria um novo usuário interno, define perfil ADMIN e associa duas
+      bases operacionais ativas.
+    acceptance:
+      - "Campos obrigatórios validam unicidade de username e e-mail antes de persistir."
+      - "Senha temporária é gerada e exibida apenas uma vez no modal de confirmação."
+      - "Relacionamentos com bases são gravados na usuario_empreendimento e retornam no DTO."
+      - "Evento de auditoria registra autor, payload e IDs afetados."
+  - name: "Gestão de bases com filtros e edição rápida"
+    description: >
+      Gestor consulta a aba Bases, filtra por UF e tipo, edita dados cadastrais
+      e ativa/desativa registros.
+    acceptance:
+      - "Tabela suporta paginação, busca textual e contagem por status."
+      - "Botão editar abre formulário reutilizando BaseRequestDto e validações do backend."
+      - "Ação de desativar bloqueia caso a base possua usuários ativos sem transferência."
+      - "Suporte recebe feedback em português em caso de erro de validação."
+  - name: "Auditoria e suspensão de usuário"
+    description: >
+      Equipe de segurança suspende usuário suspeito e revê o histórico de alterações.
+    acceptance:
+      - "Endpoint PATCH /api/admin/users/{id}/status revoga sessões ativas via SessionTokenService."
+      - "UI exibe timeline de mudanças com autor, data e campos afetados."
+      - "Logs estruturados incluem userId, baseIds e motivo para auditoria interna."
+validation:
+  instrumentation:
+    - "Registrar logs INFO 'Usuario gestão' com extras userId, actorId, bases afetadas e run_id."
+    - "Criar métricas Prometheus admin_users_total, admin_user_base_links e admin_base_updates."
+    - "Persistir trilha em tabela usuario_credencial_auditoria com ação, ator e diff relevante."
+    - "Adicionar alerta no Grafana quando falhas 5xx em /api/admin/users excederem 1% por 5 min."
+  rolloutPlan: >
+    1) Publicar migrations e novos DTOs atrás de feature flag admin.user-management. 2)
+    Disponibilizar endpoints em ambiente de homologação e migrar usuários piloto. 3) Lançar
+    frontend com toggle remoto; ativar para suporte após treinamentos. 4) Remover feature flag
+    após duas semanas monitorando métricas e auditorias.
+risks:
+  knownRisks:
+    - "Migração que remove id_empreendimento pode quebrar serviços legados; mitigar com view compatível."
+    - "Carga inicial de bases pode gerar respostas lentas; mitigar com paginação e índices UF/tipo."
+    - "Erros de permissão podem expor telas para perfis não autorizados; mitigar com guardas e testes."
+  openQuestions:
+    - "Quais perfis além de ADMIN podem operar a página (ex.: SUPORTE, FINANCE)?"
+    - "Existe limite máximo de bases por usuário ou papéis específicos por base?"
+    - "Será necessário enviar notificações automáticas ao criar ou suspender usuários?"
+

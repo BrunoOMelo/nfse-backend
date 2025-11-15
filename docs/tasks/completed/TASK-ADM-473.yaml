@@ -1,0 +1,35 @@
+﻿version: 1
+metadata:
+  id: "TASK-ADM-473"
+  specId: "SPEC-ADM-401"
+  title: "UI de administração para usuários e bases"
+  assignees:
+    - "codex.agent"
+  createdAt: "2025-11-08"
+  status: "completed"
+context:
+  summary: >
+    Construir o módulo de Administração no frontend React com abas de Usuários e
+    Bases, incluindo formulários, drawers e integrações aos serviços admin para
+    cadastro, edição, filtros e timelines de auditoria.
+  deliverables:
+    - "Páginas UserManagementPage e BaseManagementPage com tabelas paginadas, buscas e filtros por status/tipo."
+    - "Componentes UserFormModal e BaseAssignmentDrawer com validações e exibição única da senha temporária."
+    - "Clientes admin/user e admin/base consumindo os novos endpoints e tratando erros em pt-BR."
+plan:
+  implementationSteps:
+    - "Criar rotas e layout do módulo Admin com navegação entre abas e proteção por perfil."
+    - "Implementar tabelas, filtros e ações (criar, editar, ativar/inativar) reutilizando hooks/utilitários existentes."
+    - "Desenvolver formulários/drawers com validações sincronizadas às regras do backend e tratamento de erros."
+    - "Adicionar serviços REST, storage de sessão e timeline de auditoria básica conforme payloads backend."
+  dependencies:
+    - "TASK-ADM-472"
+links:
+  pullRequests: []
+  relatedDocs:
+    - "docs/specs/in-progress/SPEC-ADM-401.yaml"
+tracking:
+  statusNotes:
+    - "2025-11-13: Validação por testes automáticos fica para etapa futura; seguiremos com ajustes visuais e flows."
+    - "2025-11-13: UI deve exibir métricas/admin logs, reusando AdminFilterCard e componentes padronizados."
+    - "2025-11-14: Páginas e componentes admin prontos com filtros padronizados, selects reutilizáveis, métricas no dashboard e integração aos novos endpoints."

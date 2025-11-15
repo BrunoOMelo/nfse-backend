@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+
+    <changeSet id="006-seed-admin-base-data" author="codex">
+        <preConditions onFail="MARK_RAN">
+            <tableExists tableName="empreendimento"/>
+            <tableExists tableName="usuario_credencial"/>
+        </preConditions>
+
+        <sql>
+            INSERT INTO empreendimento (
+                id_empreendimento,
+                identificacao,
+                cnpj,
+                razao_social,
+                nome_fantasia,
+                tipo_base,
+                ativo,
+                responsavel_nome,
+                responsavel_sobrenome,
+                responsavel_email,
+                telefone_principal,
+                email_principal,
+                data_criacao
+            )
+            SELECT
+                '00000000-0000-0000-0000-000000000000',
+                'Base01',
+                '00000000000001',
+                'Base 01 Logistica LTDA',
+                'Base01',
+                'CENTRO_OPERACIONAL',
+                TRUE,
+                'Bruno',
+                'Melo',
+                'bruno.melo@nfse.local',
+                '(11) 4000-0001',
+                'contato@base01.local',
+                NOW()
+            WHERE NOT EXISTS (
+                SELECT 1 FROM empreendimento WHERE id_empreendimento = '00000000-0000-0000-0000-000000000000'
+            );
+        </sql>
+
+        <update tableName="usuario_credencial">
+            <column name="id_empreendimento" value="00000000-0000-0000-0000-000000000000"/>
+            <column name="senha_hash" value="$2y$12$vJ3wjTi0a8RQymc1sMC60emZou/euCCHKCQSELWpUA.tTuKfZfRrC"/>
+            <column name="nome_completo" value="Bruno Melo"/>
+            <column name="email" value="bruno.melo@nfse.local"/>
+            <column name="telefone" value="(11) 90000-0000"/>
+            <column name="status" value="ATIVO"/>
+            <column name="senha_atualizada_em" valueDate="2025-01-01T00:00:00"/>
+            <where>nome_usuario = 'bruno_melo'</where>
+        </update>
+    </changeSet>
+
+</databaseChangeLog>
+

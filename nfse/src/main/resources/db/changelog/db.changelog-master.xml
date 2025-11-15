@@ -1,0 +1,22 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+
+    <include file="001-create-nfse-tables.xml" relativeToChangelogFile="true"/>
+    <include file="002-create-auth-user-table.xml" relativeToChangelogFile="true"/>
+    <include file="003-update-auth-user-password.xml" relativeToChangelogFile="true"/>
+    <include file="004-create-auth-session-table.xml" relativeToChangelogFile="true"/>
+    <include file="005-alter-usuario-credencial-add-profile-fields.xml" relativeToChangelogFile="true"/>
+    <include file="006-create-usuario-base-table.xml" relativeToChangelogFile="true"/>
+    <include file="006-seed-admin-base-data.xml" relativeToChangelogFile="true"/>
+    <include file="007-backfill-user-base-links.xml" relativeToChangelogFile="true"/>
+    <include file="008-detach-cte-docfiscal.xml" relativeToChangelogFile="true"/>
+    <include file="009-create-usuario-credencial-auditoria.xml" relativeToChangelogFile="true"/>
+    <include file="010-ensure-root-admin-user.xml" relativeToChangelogFile="true"/>
+    <include file="011-fix-xml-entrada-nullable.xml" relativeToChangelogFile="true"/>
+
+</databaseChangeLog>
+

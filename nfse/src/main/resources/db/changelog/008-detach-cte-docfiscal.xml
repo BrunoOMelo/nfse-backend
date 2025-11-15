@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+
+    <changeSet id="008-detach-cte-docfiscal" author="codex">
+        <preConditions onFail="MARK_RAN">
+            <columnExists tableName="cte" columnName="id_doc_fiscal"/>
+        </preConditions>
+
+        <comment>
+            Remove a obrigatoriedade de id_doc_fiscal em cte para permitir ingestao direta,
+            atribuindo UUID automatico quando nao houver vinculo com documento_fiscal.
+        </comment>
+
+        <sql>
+            ALTER TABLE cte DROP CONSTRAINT IF EXISTS fk_cte_documento_fiscal;
+        </sql>
+        <sql>
+            ALTER TABLE cte ALTER COLUMN id_doc_fiscal DROP NOT NULL;
+        </sql>
+        <sql>
+            ALTER TABLE cte ALTER COLUMN id_doc_fiscal SET DEFAULT gen_random_uuid();
+        </sql>
+    </changeSet>
+
+    <changeSet id="008-detach-xml-entrada-docfiscal" author="codex">
+        <preConditions onFail="MARK_RAN">
+            <columnExists tableName="xml_entrada" columnName="id_doc_fiscal"/>
+        </preConditions>
+
+        <comment>
+            Remove a obrigatoriedade de id_doc_fiscal em xml_entrada e elimina FK com documento_fiscal.
+        </comment>
+
+        <sql>
+            ALTER TABLE xml_entrada DROP CONSTRAINT IF EXISTS fk_xml_entrada_documento_fiscal;
+        </sql>
+        <sql>
+            ALTER TABLE xml_entrada ALTER COLUMN id_doc_fiscal DROP NOT NULL;
+        </sql>
+        <sql>
+            ALTER TABLE xml_entrada ALTER COLUMN id_doc_fiscal DROP DEFAULT;
+        </sql>
+    </changeSet>
+
+</databaseChangeLog>

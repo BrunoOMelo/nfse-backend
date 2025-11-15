@@ -1,0 +1,187 @@
+version: 1
+metadata:
+  id: "SPEC-OBS-501"
+  title: "Integração FocusNFe para CT-e e ações de lifecycle"
+  authors:
+    - "codex.agent"
+  createdAt: "2025-11-09"
+  stakeholders:
+    produto:
+      - "aline.campos"
+    tecnologia:
+      - "ricardo.souza"
+  tags:
+    - "integracoes"
+    - "cte"
+    - "focusnfe"
+classification:
+  mode: "spec-first"
+  status: "draft"
+context:
+  problemStatement: >
+    A emissão e manutenção de CT-e via FocusNFe ainda depende de chamadas manuais
+    sem rastreabilidade. Operações usam scripts ou Postman para cada ação (emitir,
+    cancelar, reenviar e-mail) e não há histórico centralizado dos payloads nem
+    alertas quando a FocusNFe responde com erro. Os webhooks recebidos não são
+    processados de forma confiável, impedindo atualização automática do status
+    dos documentos e abrindo espaço para falhas de auditoria.
+  goals:
+    - Consolidar um módulo backend para orquestrar todas as ações de CT-e
+      (emissão, cancelamento, eventos, e-mail, download de XML/PDF) usando a
+      FocusNFe sem expor detalhes técnicos para a UI.
+    - Registrar o ciclo completo das requisições/respostas FocusNFe, permitindo
+      auditoria, retry automático e consulta por tenant e referência.
+    - Processar webhooks FocusNFe com validação robusta de credenciais e
+      deduplicação, alimentando o status do CT-e em tempo real.
+    - Disponibilizar endpoints REST versionados e métricas/alertas que monitorem
+      disponibilidade e latência da FocusNFe.
+  nonGoals:
+    - Implementar emissão de NFSe via FocusNFe nesta fase.
+    - Alterar o parser ou o modelo de dados CT-e existente.
+    - Entregar uma UI detalhada além dos botões de ação na tela de CT-e.
+  references:
+    - "README.md"
+    - "docs/specs/templates/spec-first.yaml"
+    - "nfse/src/main/java/com/br/nfse/application/controller/IntegrationFocusController.java"
+    - "nfse/src/main/java/com/br/nfse/application/controller/IntegrationFocusWebhookController.java"
+    - "nfse/src/main/java/com/br/nfse/application/service/FocusNfeIntegrationService.java"
+    - "nfse/src/main/java/com/br/nfse/infrastructure/focusnfe/FocusNfeClient.java"
+    - "nfse/src/main/java/com/br/nfse/infrastructure/focusnfe/DatabaseFocusNfeCredentialsProvider.java"
+proposal:
+  solutionOverview: >
+    Criar uma FocusCteFacade responsável por validar credenciais do tenant,
+    enriquecer payloads e invocar FocusNNe via FocusNfeIntegrationService. Cada
+    chamada gera registro em focus_cte_request (UUID, tenant_id, reference,
+    operação, payloads, status, retries, latência). Um scheduler fará retries
+    automáticos quando a FocusNFe responder com falha transitória, respeitando
+    limites configuráveis. Os endpoints REST ficam em /api/integrations/fiscal/cte/*,
+    aceitando apenas termos genéricos (“Emitir CT-e”, “Cancelar CT-e”) enquanto
+    o backend continua utilizando a FocusNFe. No frontend, os botões em pt-BR
+    (“Emitir CT-e”, “Reenviar e-mail”, “Baixar PDF”) chamam um client neutro
+    (cteActionsClient) sem mencionar o provedor. Os webhooks serão recebidos em
+    IntegrationFocusWebhookController, validados por token/HMAC e persistidos em
+    focus_cte_webhook_event com deduplicação por (tenant, chave, evento). Eventos
+    válidos atualizam o documento e disparam logs/alertas. Métricas Prometheus
+    (admin_fiscal_requests_total, admin_fiscal_request_duration_seconds,
+    admin_fiscal_webhook_errors_total) alimentarão dashboards Grafana com SLA,
+    enquanto logs estruturados em pt-BR garantirão rastreabilidade.
+  impactedAreas:
+    backend:
+      - "nfse/src/main/java/com/br/nfse/application/controller/IntegrationFocusController.java"
+      - "nfse/src/main/java/com/br/nfse/application/controller/IntegrationFocusWebhookController.java"
+      - "nfse/src/main/java/com/br/nfse/application/service/FocusNfeIntegrationService.java"
+      - "nfse/src/main/java/com/br/nfse/application/service/FocusCteFacade.java (novo)"
+      - "nfse/src/main/java/com/br/nfse/domain/entity/FocusCteRequest.java (novo)"
+      - "nfse/src/main/java/com/br/nfse/domain/entity/FocusWebhookEvent.java (novo)"
+      - "nfse/src/main/java/com/br/nfse/domain/repository/FocusCteRequestRepository.java (novo)"
+      - "nfse/src/main/java/com/br/nfse/domain/repository/FocusWebhookEventRepository.java (novo)"
+      - "nfse/src/main/resources/db/changelog/012-create-focus-cte-request-table.xml"
+      - "nfse/src/main/resources/db/changelog/013-create-focus-webhook-event-table.xml"
+    frontend:
+      - "nfse-frontend/src/services/cte/cteActionsClient.ts"
+      - "nfse-frontend/src/components/cte/CteActionDrawer.tsx"
+      - "nfse-frontend/src/pages/cte/CteActionsPage.tsx"
+    infraestrutura:
+      - "application-*.yml (focus.nfe.base-url, timeout, flags de retry)"
+      - "Dashboards Grafana e alertas Prometheus"
+      - "Jobs @Scheduled para reconciliar pedidos pendentes"
+dataChanges:
+  migrations:
+    - >
+      012-create-focus-cte-request-table.xml: tabela focus_cte_request com
+      colunas id, tenant_id, reference, operation, request_payload,
+      response_payload, request_headers, status (PENDING/SUCCESS/ERROR),
+      retries, actor_id, duration_ms, created_at, updated_at; índices por
+      tenant_id/reference e por status.
+    - >
+      013-create-focus-webhook-event-table.xml: tabela focus_cte_webhook_event
+      com id, tenant_id, focus_event, access_key, payload, processed_at,
+      processing_status, related_request_id (FK), unique constraint para
+      (tenant_id, access_key, focus_event).
+  contratos:
+    - >
+      POST /api/integrations/fiscal/cte:
+      body {reference, payload} → retorna {requestId, protocolo, statusSefaz}.
+    - >
+      GET /api/integrations/fiscal/cte/{reference} → consulta histórico,
+      status atual, links para XML/PDF.
+    - >
+      POST /api/integrations/fiscal/cte/{reference}/cancel:
+      body {justificativa, codigo} → retorna {protocoloCancelamento, requestId}.
+    - >
+      POST /api/integrations/fiscal/cte/{reference}/events/{event}:
+      body {payload} → registra carta de correção ou evento específico.
+    - >
+      POST /api/integrations/fiscal/cte/{reference}/email:
+      body {destinatarios, mensagem?} → confirma reenvio de e-mail.
+    - >
+      GET /api/integrations/fiscal/cte/{reference}/xml e /pdf → entrega bytes
+      autenticados para download.
+    - >
+      POST /api/integrations/fiscal/hooks:
+      body {cnpj, event, url} → registra/atualiza webhooks junto à FocusNFe.
+    - >
+      POST /api/integrations/fiscal/webhook/{event}: recebe notificações,
+      valida Authorization/HMAC e responde 200/401.
+userJourney:
+  before: >
+    Operações faz upload do XML, mas ao precisar emitir CT-e via FocusNFe usa
+    scripts isolados sem logs centralizados. Cancelamentos, cartas de correção
+    e reenvios exigem tokens específicos que nem sempre estão acessíveis, e o
+    status final precisa ser conferido manualmente na FocusNFe. Webhooks não
+    são processados, então discrepâncias ficam sem tratamento.
+  after: >
+    O analista acessa o painel de CT-e, seleciona “Emitir CT-e” e acompanha o
+    status em tempo real. Se a emissão falhar, basta repetir a ação; o backend
+    reaproveita o request registrado e negocia com a FocusNFe de forma
+    transparente. Cancelar, reenviar e-mail ou baixar PDF são botões únicos,
+    sempre em pt-BR, sem menção ao provedor. Webhooks válidos atualizam o
+    documento automaticamente e alertas aparecem quando o serviço externo falha.
+scenarios:
+  - name: "Emissão CT-e com retry automático"
+    description: >
+      Usuário autorizado solicita emissão. A FocusNFe responde 5xx e o sistema
+      agenda retries controlados até obter resposta definitiva.
+    acceptance:
+      - "Response inicial retorna requestId, protocolo ou mensagem amigável."
+      - "Retries limitados por tenant, com backoff configurável."
+      - "Registro focus_cte_request reflete cada tentativa e tempo de execução."
+      - "Logs INFO em pt-BR incluem tenantId, reference, operação."
+  - name: "Cancelamento e eventos auditados"
+    description: >
+      Gestor cancela CT-e e, em outro momento, envia carta de correção.
+    acceptance:
+      - "Endpoints exigem perfis com permissão explícita."
+      - "Payloads (justificativa, eventos) ficam armazenados e mascaram PII."
+      - "Retorno mostra protocolo SEFAZ e timestamp."
+      - "Histórico disponível via GET /focus/cte/{reference}/requests."
+  - name: "Processamento seguro de webhooks"
+    description: >
+      FocusNFe envia webhook de status; sistema valida token e aplica a mudança.
+    acceptance:
+      - "Webhooks sem Authorization esperado retornam 401 com mensagem pt-BR."
+      - "Eventos válidos são deduplicados e vinculados ao CT-e."
+      - "Falha no processamento incrementa admin_fiscal_webhook_errors_total."
+      - "Timeline do CT-e mostra atualização automática vinda do webhook."
+validation:
+  instrumentation:
+    - "Logs estruturados em pt-BR com extras tenant_id, reference, operation, run_id."
+    - "Métricas Prometheus admin_fiscal_requests_total{operation,status},
+      admin_fiscal_request_duration_seconds e admin_fiscal_webhook_errors_total."
+    - "Dashboards Grafana exibindo taxa de sucesso, latência P50/P95 e fila de retries."
+    - "Alertas quando erros FocusNFe >3% em 10 min ou quando webhooks ficam ausentes."
+  rolloutPlan: >
+    1) Criar migrations e entidades, validar localmente. 2) Habilitar endpoints
+    em homolog sob feature flag focus.cte.enabled. 3) Configurar dois tenants
+    piloto e monitorar métricas/logs. 4) Abrir UI neutra para o time de
+    operações, mantendo beta controlado. 5) Após uma semana estável, habilitar
+    para todos os tenants e documentar o fluxo; remover flag legado.
+risks:
+  knownRisks:
+    - "Retries excessivos podem atingir rate limit; mitigar com limites por tenant."
+    - "Armazenar payloads exige mascaramento de dados sensíveis; revisar LGPD."
+    - "Webhook sem validação robusta pode permitir spoofing; implementar HMAC."
+  openQuestions:
+    - "Qual política de retenção para focus_cte_request e eventos?"
+    - "Precisamos expor UI de histórico com filtros avançados?"
+    - "Será necessário permitir emissão em lote (multi referência)?"

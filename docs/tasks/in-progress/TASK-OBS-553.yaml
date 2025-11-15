@@ -1,0 +1,34 @@
+version: 1
+metadata:
+  id: "TASK-OBS-553"
+  specId: "SPEC-OBS-501"
+  title: "Processar webhooks FocusNFe e reconciliação"
+  assignees:
+    - "codex.agent"
+  createdAt: "2025-11-14"
+  status: "in-progress"
+context:
+  summary: >
+    Implementar o fluxo completo de recebimento, validação e persistência dos
+    webhooks FocusNFe, vinculando-os às requisições originais e atualizando o
+    status dos CT-es com deduplicação.
+  deliverables:
+    - "Liquibase 013-create-focus-webhook-event-table.xml com constraint única (tenant, chave, evento)."
+    - "Entidade/repository FocusWebhookEvent e integração com FocusCteRequest quando houver referência."
+    - "IntegrationFocusWebhookController validando Authorization/HMAC e retornando 401 em pt-BR quando inválido."
+    - "Serviço de reconciliação que aplica updates no documento fiscal e registra status Notes."
+plan:
+  implementationSteps:
+    - "Criar changelog 013 e validar contra PostgreSQL local."
+    - "Modelar FocusWebhookEvent (payload bruto, processedAt, processingStatus) e relacionamentos."
+    - "Atualizar webhook controller para validar token esperado + opcional HMAC."
+    - "Persistir eventos, evitar duplicidade e agendar worker que reconcilia estados pendentes."
+    - "Propagar atualizações para o CT-e e adicionar logs estruturados com tenant/reference/event."
+  dependencies:
+    - "TASK-OBS-551"
+links:
+  pullRequests: []
+  relatedDocs:
+    - "docs/specs/in-progress/SPEC-OBS-501.yaml"
+tracking:
+  statusNotes: []

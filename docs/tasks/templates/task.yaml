@@ -1,0 +1,26 @@
+version: 1
+metadata:
+  id: "TASK-AAAA-NNN"
+  specId: "SPEC-AAAA-NNN"
+  title: "Descrição curta da tarefa"
+  assignees:
+    - "nome.sobrenome"
+  createdAt: "2025-01-01"
+  status: "backlog"
+context:
+  summary: >
+    Descreva o objetivo da tarefa e sua relação com a especificação.
+  deliverables:
+    - "Entregável objetivo 1."
+    - "Entregável objetivo 2."
+plan:
+  implementationSteps:
+    - "Passo técnico para concluir a tarefa."
+  dependencies:
+    - "Pré-requisito ou tarefa correlata."
+links:
+  pullRequests: []
+  relatedDocs:
+    - "docs/specs/backlog/SPEC-AAAA-NNN.yaml"
+tracking:
+  statusNotes: []
